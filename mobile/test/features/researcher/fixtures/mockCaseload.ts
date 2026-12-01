@@ -172,11 +172,6 @@ export function mockCaseload(now = new Date()): { students: CaseloadStudent[]; c
         ),
       },
       pastCalls: [],
-      emergencyContact: {
-        name: 'Funke Adebayo',
-        relationship: 'Mother',
-        phone: '+234 803 555 0142',
-      },
       messages: chat(now, 's-tolu', [
         [
           1,
@@ -343,11 +338,6 @@ export function mockCaseload(now = new Date()): { students: CaseloadStudent[]; c
         [30, 1, 'Didn’t feel like talking much.'],
         [27, 2],
       ]),
-      emergencyContact: {
-        name: 'Dele Ogunleye',
-        relationship: 'Brother',
-        phone: '+234 812 555 0187',
-      },
       messages: chat(now, 's-seyi', [
         [
           5,

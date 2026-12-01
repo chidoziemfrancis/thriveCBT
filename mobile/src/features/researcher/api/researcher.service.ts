@@ -7,6 +7,7 @@ import type {
   ResearcherProfile,
   ResearcherProfileUpdate,
   ResearcherSettings,
+  StudentEmergencyContact,
   StudentEpqr,
   StudentMoods,
   StudentPhq9,
@@ -45,6 +46,9 @@ export const researcherService = {
         throw error;
       }),
   getMoods: (id: string) => api.get<StudentMoods>(student(id, 'moods')).then((r) => r.data.items),
+  /** Every call is recorded by the server, so only call it when the researcher asks to see it. */
+  getEmergencyContact: (id: string) =>
+    api.get<StudentEmergencyContact>(student(id, 'emergency-contact')).then((r) => r.data),
   getSessions: (id: string) =>
     api.get<StudentSessions>(student(id, 'sessions')).then((r) => r.data.items),
 };

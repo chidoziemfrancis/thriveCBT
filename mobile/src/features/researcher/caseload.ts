@@ -31,8 +31,6 @@ export type CaseloadStudent = {
   pastCalls: PastCall[];
   /** The chat with their researcher, oldest first. */
   messages: Message[];
-  /** Only for when the researcher is seriously worried; every view of it is recorded. */
-  emergencyContact?: { name: string; relationship: string; phone: string };
 };
 
 /**

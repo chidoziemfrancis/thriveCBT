@@ -9,6 +9,10 @@ export type StudentSummary = ResponseOf<'/v1/researcher/students/{id}', 'get'>;
 export type StudentPhq9 = ResponseOf<'/v1/researcher/students/{id}/phq9', 'get'>;
 export type StudentEpqr = ResponseOf<'/v1/researcher/students/{id}/epqr', 'get'>;
 export type StudentMoods = ResponseOf<'/v1/researcher/students/{id}/moods', 'get'>;
+export type StudentEmergencyContact = ResponseOf<
+  '/v1/researcher/students/{id}/emergency-contact',
+  'get'
+>;
 export type StudentSessions = ResponseOf<'/v1/researcher/students/{id}/sessions', 'get'>;
 
 /** The signed-in researcher as the screens use it, built from their profile. */

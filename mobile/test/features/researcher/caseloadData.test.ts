@@ -102,6 +102,14 @@ describe('researcherService', () => {
     });
   });
 
+  it('asks for the emergency contact only through its own recorded route', async () => {
+    mockGet.mockResolvedValue({ data: { name: 'Ngozi', relationship: 'Aunt', phone: '0803' } });
+    await expect(researcherService.getEmergencyContact('kemi')).resolves.toMatchObject({
+      name: 'Ngozi',
+    });
+    expect(mockGet).toHaveBeenCalledWith('/researcher/students/kemi/emergency-contact');
+  });
+
   it('reads a student’s parts at their own routes', async () => {
     mockGet.mockResolvedValue({ data: { items: [] } });
     await researcherService.getMoods('a/b');

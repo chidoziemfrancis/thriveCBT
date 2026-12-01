@@ -11,6 +11,7 @@ import Screen from '@/components/ui/Screen';
 import { alertStatus, studentAlerts } from '@/features/researcher/alerts';
 import { AlertEvent, addAlertEvent } from '@/features/researcher/alertStore';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
+import { useOpenEmergencyContact } from '@/features/researcher/hooks/useEmergencyContact';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -65,7 +66,7 @@ export default function AlertDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { students, alertEvents, now } = useResearcher();
   const [note, setNote] = useState('');
-  const [showContact, setShowContact] = useState(false);
+  const openContactRequest = useOpenEmergencyContact();
 
   const alert = students.flatMap((s) => studentAlerts(s, now)).find((a) => a.id === id);
   if (!alert) {
@@ -111,10 +112,14 @@ export default function AlertDetailScreen() {
         {
           text: 'Show contact',
           style: 'destructive',
-          onPress: () => {
-            log('contactViewed');
-            setShowContact(true);
-          },
+          onPress: () =>
+            openContactRequest.mutate(student.id, {
+              onSuccess: () => log('contactViewed'),
+              // The look is recorded on the server even when there's no contact.
+              onError: (error) => {
+                if (error.code === 'NOT_FOUND') log('contactViewed', 'No emergency contact given');
+              },
+            }),
         },
       ]
     );
@@ -249,24 +254,32 @@ export default function AlertDetailScreen() {
             router.push({ pathname: '/researcher/schedule', params: { studentId: student.id } })
           }
         />
-        {alert.urgent && student.emergencyContact && (
+        {alert.urgent && (
           <Action icon="phone" label="Emergency contact" onPress={openContact} danger />
         )}
       </View>
 
-      {showContact && student.emergencyContact && (
+      {openContactRequest.isPending && <Text style={styles.contactNote}>Opening the contact…</Text>}
+      {openContactRequest.error && (
+        <Text style={styles.contactNote}>
+          {openContactRequest.error.code === 'NOT_FOUND'
+            ? `${first} hasn’t added an emergency contact.`
+            : openContactRequest.error.message}
+        </Text>
+      )}
+      {openContactRequest.data && (
         <View style={styles.contact}>
           <View style={styles.contactText}>
             <Text style={styles.contactName}>
-              {student.emergencyContact.name} · {student.emergencyContact.relationship}
+              {openContactRequest.data.name} · {openContactRequest.data.relationship}
             </Text>
-            <Text style={styles.contactPhone}>{student.emergencyContact.phone}</Text>
+            <Text style={styles.contactPhone}>{openContactRequest.data.phone}</Text>
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Call ${student.emergencyContact.name}`}
+            accessibilityLabel={`Call ${openContactRequest.data.name}`}
             onPress={() =>
-              Linking.openURL(`tel:${student.emergencyContact!.phone.replace(/\s/g, '')}`)
+              Linking.openURL(`tel:${openContactRequest.data!.phone.replace(/\s/g, '')}`)
             }
             style={styles.callButton}
           >
@@ -320,6 +333,12 @@ export default function AlertDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  contactNote: {
+    marginTop: 12,
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: colors.inkMuted,
+  },
   flex: { flex: 1 },
   missing: { marginTop: 24 },
   head: { gap: 10, marginTop: 16 },
