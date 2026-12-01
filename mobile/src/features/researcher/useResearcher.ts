@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { MAX_CASELOAD, MOCK_RESEARCHERS } from '@/features/researcher/mockResearchers';
+import { MOCK_RESEARCHERS } from '@/features/researcher/mockResearchers';
 import { useSessionStore } from '@/stores/session.store';
 
 import { mockCaseload } from './caseload';
@@ -11,7 +11,11 @@ import { useCallLog } from './callLogStore';
 import { useAlertEvents } from './alertStore';
 import { allCalls } from './schedule';
 import { useSchedule } from './scheduleStore';
-import { useResearcherSettings } from './settingsStore';
+import {
+  DEFAULT_SETTINGS,
+  useResearcherProfile,
+  useResearcherSettings,
+} from './hooks/useResearcherAccount';
 
 function read(now = new Date()) {
   // The researcher side still runs on mock data until B5: every researcher sees Grace's students.
@@ -28,16 +32,26 @@ export function useResearcher() {
   useFocusEffect(useCallback(() => setState(read()), []));
   const { bookings, cancelled } = useSchedule();
   const alertEvents = useAlertEvents();
-  const settings = useResearcherSettings();
+  const profile = useResearcherProfile().data;
+  const settings = useResearcherSettings().data ?? DEFAULT_SETTINGS;
   const callLog = useCallLog();
   const records = Object.values(callLog);
-  const researcher = state.researcher && {
-    ...state.researcher,
-    name: settings.name ?? state.researcher.name,
-    bio: settings.bio ?? state.researcher.bio,
-    capacity: Math.min(MAX_CASELOAD, settings.capacity ?? state.researcher.capacity),
-    accepting: settings.accepting ?? state.researcher.accepting,
-  };
+  // The researcher's own profile comes from the server; students, calls and alerts are still
+  // demo data until B5.2 to B5.5. The id is the real account's, so no demo photo is shown.
+  const userId = useSessionStore((s) => s.user?.id);
+  const researcher =
+    state.researcher && profile && userId
+      ? {
+          ...state.researcher,
+          id: userId,
+          name: profile.name,
+          title: profile.title ?? '',
+          bio: profile.bio ?? '',
+          capacity: profile.capacity,
+          accepting: profile.accepting,
+          inviteCode: profile.inviteCode,
+        }
+      : null;
   return {
     ...state,
     researcher,
