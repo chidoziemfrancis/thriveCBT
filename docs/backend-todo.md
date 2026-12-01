@@ -276,7 +276,7 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 - [x] Shared `audit` module: an append-only record callers write before acting
 - [x] `GET /v1/researcher/students/:id/emergency-contact`; every look is written to the audit log first, and nothing is shown if it can't be
-- [ ] App: the researcher can open a student's emergency contact (waiting for the go-ahead)
+- [x] App: on an urgent alert the researcher can open the emergency contact; it's only fetched after they confirm, never in advance, and never cached
 
 ### Still to do in B5
 
