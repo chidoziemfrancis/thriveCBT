@@ -207,27 +207,31 @@ All routes need the `researcher` role and only ever return the researcher's own 
 | PUT    | `/v1/researcher/settings` | same                                     | same                                                              |
 
 - `hours`: one entry per weekday, `0` (Sunday) to `6`: `{ on, start, end }`, minutes from midnight. These are also the reply hours students see and the slots offered when booking.
-- `capacity` is set by the study lead (10), not the researcher.
+- `capacity` is set by the study lead (10), not the researcher, and the invite code never changes; `PATCH` ignores both. `photoUrl` is `null` until photos are added.
+- Settings start as weekdays 9:00 to 17:00 with both notifications on until first saved. `hours` is a list of seven `{ on, start, end }`, index 0 (Sunday) to 6.
+- Built in B5.1: profile, settings and the student list.
 
 ### 4.2 Caseload and student detail
 
-| Method | Path                                            | Returns                                                                                       |
-| ------ | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| GET    | `/v1/researcher/students`                       | `items`: `{ id, name, studyWeek, lastActiveAt, moodThisWeek, openAlerts, completed }`         |
-| GET    | `/v1/researcher/students/:id`                   | summary: profile, week, sessions done, last active, next call, PHQ-9 start and week 8, change |
-| GET    | `/v1/researcher/students/:id/phq9`              | both PHQ-9s with every answer                                                                 |
-| GET    | `/v1/researcher/students/:id/epqr`              | all 100 answers and the four scale scores                                                     |
-| GET    | `/v1/researcher/students/:id/moods`             | mood entries                                                                                  |
-| GET    | `/v1/researcher/students/:id/sessions`          | progress and answers per session                                                              |
-| GET    | `/v1/researcher/students/:id/journal`           | entries (only if the study team allows it, see section 6)                                     |
-| GET    | `/v1/researcher/students/:id/thought-records`   | thought records                                                                               |
-| GET    | `/v1/researcher/students/:id/activities`        | planned activities and ratings                                                                |
-| GET    | `/v1/researcher/students/:id/coping`            | toolkit, tool uses, stress entries, crisis-plan parts filled                                  |
-| GET    | `/v1/researcher/students/:id/positive-entries`  | positive evidence                                                                             |
-| GET    | `/v1/researcher/students/:id/well-plan`         | staying-well plan                                                                             |
-| GET    | `/v1/researcher/students/:id/emergency-contact` | `{ name, relationship, phone }`; every call writes the audit log                              |
+| Method | Path                                            | Returns                                                                                                                               |
+| ------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/researcher/students`                       | `items`: `{ id, name, studyWeek, assignedAt, lastActiveAt, moodsThisWeek: [{ mood, at }], openAlerts: { total, urgent }, completed }` |
+| GET    | `/v1/researcher/students/:id`                   | summary: profile, week, sessions done, last active, next call, PHQ-9 start and week 8, change                                         |
+| GET    | `/v1/researcher/students/:id/phq9`              | both PHQ-9s with every answer                                                                                                         |
+| GET    | `/v1/researcher/students/:id/epqr`              | all 100 answers and the four scale scores                                                                                             |
+| GET    | `/v1/researcher/students/:id/moods`             | mood entries                                                                                                                          |
+| GET    | `/v1/researcher/students/:id/sessions`          | progress and answers per session                                                                                                      |
+| GET    | `/v1/researcher/students/:id/journal`           | entries (only if the study team allows it, see section 6)                                                                             |
+| GET    | `/v1/researcher/students/:id/thought-records`   | thought records                                                                                                                       |
+| GET    | `/v1/researcher/students/:id/activities`        | planned activities and ratings                                                                                                        |
+| GET    | `/v1/researcher/students/:id/coping`            | toolkit, tool uses, stress entries, crisis-plan parts filled                                                                          |
+| GET    | `/v1/researcher/students/:id/positive-entries`  | positive evidence                                                                                                                     |
+| GET    | `/v1/researcher/students/:id/well-plan`         | staying-well plan                                                                                                                     |
+| GET    | `/v1/researcher/students/:id/emergency-contact` | `{ name, relationship, phone }`; every call writes the audit log                                                                      |
 
 All read-only. The researcher never edits a student's own data.
+
+- The student list (built in B5.1) only ever includes the researcher's own matched students. `lastActiveAt` is the latest app open (token refresh) or saved change, `null` if never. `moodsThisWeek` gives the last 7 days of moods with their times, so the app can group them by the student's own days. Until alert handling arrives in B5.4, every alert counts as open.
 
 ### 4.3 Alerts
 

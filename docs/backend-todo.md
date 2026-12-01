@@ -259,8 +259,16 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 ## B5 Researcher side · `feat/researcher-api`
 
-- [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback, Availability, EmergencyContact, ResearcherSettings
-- [ ] Modules: `caseload`, `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
+### B5.1 Profile, settings and student list · `feat/researcher-caseload`
+
+- [x] ResearcherSettings model; `GET` and `PATCH /v1/researcher/profile`, `GET` and `PUT /v1/researcher/settings`
+- [x] `GET /v1/researcher/students`: the researcher's own students with week, last activity, this week's moods, alerts and sessions done
+- [ ] App: researcher profile, settings and student list switched from mock data (waiting for the go-ahead)
+
+### Still to do in B5
+
+- [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
+- [ ] Modules: student detail (B5.2), `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
 - [ ] Emergency contact views written to the audit log
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
