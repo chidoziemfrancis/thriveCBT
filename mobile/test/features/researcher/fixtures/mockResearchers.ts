@@ -1,18 +1,7 @@
-// The most students the study lets one researcher look after.
-export const MAX_CASELOAD = 10;
+// The placeholder team the researcher side used before B5; kept only for tests.
+import { MAX_CASELOAD } from '@/features/researcher/constants/caseload';
+import type { Researcher } from '@/features/researcher/types/researcher.types';
 
-export type Researcher = {
-  id: string;
-  name: string;
-  title: string;
-  bio: string;
-  inviteCode: string;
-  accepting: boolean;
-  capacity: number;
-  studentCount: number;
-};
-
-// The researcher side's placeholder team until B5; students get their real researcher from the server.
 export const MOCK_RESEARCHERS: Researcher[] = [
   {
     id: 'r-amara',

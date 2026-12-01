@@ -8,6 +8,7 @@ import MoodNotes from '@/features/mood/components/MoodNotes';
 import { MOODS } from '@/features/mood/constants/moods';
 import MoodTrend from '@/features/progress/components/MoodTrend';
 import { moodWeeks } from '@/features/researcher/moodHistory';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { colors, fonts, type } from '@/theme';
 
@@ -26,8 +27,10 @@ function range(start: Date, end: Date) {
 /** A student's moods: the trend chart they see themselves, then every study week so far. */
 export default function MoodHistoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, now } = useResearcher();
+  const { students, now, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student) {
     return (

@@ -5,6 +5,7 @@ import { CheckIcon, ChevronRightIcon, LockIcon } from '@/components/icons';
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
 import { sessionsCompleted } from '@/features/researcher/caseload';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { sessionContent } from '@/features/sessions/content';
 import { modulesDone, sessionStatus } from '@/features/sessions/utils/sessionLogic';
@@ -19,8 +20,10 @@ function shortDate(iso: string) {
 /** Every session for one student, like a teacher's view of a pupil's assignments. */
 export default function StudentSessionsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students } = useResearcher();
+  const { students, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student) {
     return (

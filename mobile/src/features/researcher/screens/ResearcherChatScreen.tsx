@@ -30,6 +30,7 @@ import {
   useResearcherChat,
 } from '@/features/researcher/researcherChatStore';
 import { needsYou } from '@/features/researcher/todayLogic';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -40,7 +41,7 @@ import { colors, fonts, radius, type } from '@/theme';
  */
 export default function ResearcherChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, now, handled } = useResearcher();
+  const { students, now, handled, isLoading, error, refetch } = useResearcher();
   const chat = useResearcherChat();
   const [draft, setDraft] = useState('');
   const student = students.find((s) => s.id === id);
@@ -57,6 +58,8 @@ export default function ResearcherChatScreen() {
   const thread = useMemo(() => (student ? threadFor(student, chat) : []), [student, chat]);
   // Inverted so the newest message sits at the bottom and the list opens scrolled there.
   const rows = useMemo(() => toChatRows(thread, now).reverse(), [thread, now]);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student) {
     return (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { Call, CaseloadStudent, mockCaseload } from '@/features/researcher/caseload';
+import { Call, CaseloadStudent } from '@/features/researcher/caseload';
+import { mockCaseload } from './fixtures/mockCaseload';
 import {
   INACTIVE_DAYS,
   callState,
@@ -27,7 +28,6 @@ function student(patch: Partial<CaseloadStudent> = {}): CaseloadStudent {
     phq9: { answers: [], score: 10, item9: 0, at: at(10) },
     moods: [],
     sessions: {},
-    journal: [],
     pastCalls: [],
     messages: [],
     ...patch,

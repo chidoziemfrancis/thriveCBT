@@ -26,7 +26,6 @@ function student(id: string, patch: Partial<CaseloadStudent> = {}): CaseloadStud
     phq9: { answers: [], score: 10, item9: 0, at: at(10) },
     moods: [],
     sessions: {},
-    journal: [],
     pastCalls: [],
     messages: [],
     ...patch,

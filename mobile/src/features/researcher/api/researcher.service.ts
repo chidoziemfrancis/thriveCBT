@@ -1,16 +1,29 @@
 import { api } from '@/lib/axios';
 
+import { toApiError } from '@/lib/api-error';
+
 import type {
+  CaseloadItem,
   ResearcherProfile,
   ResearcherProfileUpdate,
   ResearcherSettings,
+  StudentEpqr,
+  StudentMoods,
+  StudentPhq9,
+  StudentSessions,
+  StudentSummary,
 } from '../types/researcher.types';
 
 export const researcherKeys = {
   all: ['researcher'] as const,
   profile: () => [...researcherKeys.all, 'profile'] as const,
   settings: () => [...researcherKeys.all, 'settings'] as const,
+  students: () => [...researcherKeys.all, 'students'] as const,
+  student: (id: string, part: string) => [...researcherKeys.students(), id, part] as const,
 };
+
+const student = (id: string, part = '') =>
+  `/researcher/students/${encodeURIComponent(id)}${part ? `/${part}` : ''}`;
 
 export const researcherService = {
   getProfile: () => api.get<ResearcherProfile>('/researcher/profile').then((r) => r.data),
@@ -19,4 +32,19 @@ export const researcherService = {
   getSettings: () => api.get<ResearcherSettings>('/researcher/settings').then((r) => r.data),
   saveSettings: (body: ResearcherSettings) =>
     api.put<ResearcherSettings>('/researcher/settings', body).then((r) => r.data),
+  listStudents: () =>
+    api.get<{ items: CaseloadItem[] }>('/researcher/students').then((r) => r.data.items),
+  getSummary: (id: string) => api.get<StudentSummary>(student(id)).then((r) => r.data),
+  getPhq9: (id: string) => api.get<StudentPhq9>(student(id, 'phq9')).then((r) => r.data),
+  getEpqr: (id: string) =>
+    api
+      .get<StudentEpqr>(student(id, 'epqr'))
+      .then((r) => r.data as StudentEpqr | null)
+      .catch((error: unknown) => {
+        if (toApiError(error).code === 'NOT_FOUND') return null;
+        throw error;
+      }),
+  getMoods: (id: string) => api.get<StudentMoods>(student(id, 'moods')).then((r) => r.data.items),
+  getSessions: (id: string) =>
+    api.get<StudentSessions>(student(id, 'sessions')).then((r) => r.data.items),
 };

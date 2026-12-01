@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { Message } from '@/features/chat/chatLogic';
-import { mockCaseload } from '@/features/researcher/caseload';
+import { mockCaseload } from './fixtures/mockCaseload';
 import {
   inboxRows,
   inboxTime,

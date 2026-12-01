@@ -40,7 +40,8 @@ describe('summariseSession', () => {
 
     expect(parts[1].lines).toEqual([{ label: 'How sad have you felt?', value: '4 / 5' }]);
     expect(parts[2].lines).toEqual([{ label: 'Score', value: '2 of 3 correct' }]);
-    expect(parts[3].reflection).toBe('Mostly my sleep.');
+    // The journal reflection is the student's own and stays out of the researcher's view.
+    expect(JSON.stringify(parts[3])).not.toContain('Mostly my sleep.');
   });
 
   it('marks breathing as skipped once the part is done without it', () => {
@@ -50,6 +51,6 @@ describe('summariseSession', () => {
 
   it('leaves parts that haven’t been reached empty and not done', () => {
     const parts = summariseSession(SESSION_1, undefined);
-    expect(parts.every((p) => !p.done && p.lines.length === 0 && !p.reflection)).toBe(true);
+    expect(parts.every((p) => !p.done && p.lines.length === 0)).toBe(true);
   });
 });

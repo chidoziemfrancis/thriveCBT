@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ChevronRightIcon, CloseIcon, PlusIcon, SearchIcon } from '@/components/icons';
+import Button from '@/components/ui/Button';
+import PageLoader from '@/components/ui/PageLoader';
 import Screen from '@/components/ui/Screen';
 import MoodFace from '@/features/mood/components/MoodFace';
 import type { CaseloadStudent } from '@/features/researcher/caseload';
@@ -41,7 +43,7 @@ function Mark({
 }
 
 export default function StudentsScreen() {
-  const { researcher, students, now, handled } = useResearcher();
+  const { researcher, students, now, handled, isLoading, error, refetch } = useResearcher();
   const [filter, setFilter] = useState<StudentFilter>('all');
   const [query, setQuery] = useState('');
 
@@ -56,6 +58,24 @@ export default function StudentsScreen() {
     { key: 'quiet', label: `Quiet ${counts.quiet}` },
   ];
   const shown = filterStudents(students, filter, query, now, handled);
+
+  if (students.length === 0 && (isLoading || error)) {
+    return (
+      <Screen insideTabs>
+        <Text style={type.title}>Students</Text>
+        {error ? (
+          <View style={styles.loadError}>
+            <Text style={styles.loadErrorText}>{error.message}</Text>
+            <Button variant="secondary" onPress={refetch}>
+              Try again
+            </Button>
+          </View>
+        ) : (
+          <PageLoader message="Loading your students" />
+        )}
+      </Screen>
+    );
+  }
 
   return (
     <Screen insideTabs>
@@ -162,6 +182,13 @@ export default function StudentsScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadError: { flex: 1, justifyContent: 'center', gap: 16 },
+  loadErrorText: {
+    fontFamily: fonts.medium,
+    fontSize: 15,
+    color: colors.inkMuted,
+    textAlign: 'center',
+  },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   capacity: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.inkMuted },
   invite: {

@@ -24,8 +24,6 @@ export type PartSummary = {
   title: string;
   done: boolean;
   lines: SummaryLine[];
-  /** The student's written reflection, shown in full rather than as a line. */
-  reflection?: string;
 };
 
 function shorten(text: string, max = 48) {
@@ -43,7 +41,6 @@ export function summariseSession(
   const answers: Record<string, StepAnswer> = record?.answers ?? {};
   return content.modules.map((module) => {
     const lines: SummaryLine[] = [];
-    let reflection: string | undefined;
     let quizAnswered = 0;
     let quizRight = 0;
     let safetyFilled = 0;
@@ -102,8 +99,8 @@ export function summariseSession(
             if (answer === step.answer) quizRight += 1;
           }
           break;
+        // The reflection also goes into the student's journal, which stays private to them.
         case 'journal':
-          if (typeof answer === 'string' && answer.trim()) reflection = answer.trim();
           break;
         case 'triangle':
           if (Array.isArray(answer)) {
@@ -279,7 +276,6 @@ export function summariseSession(
       title: module.title,
       done: record?.done.includes(module.id) ?? false,
       lines,
-      reflection,
     };
   });
 }

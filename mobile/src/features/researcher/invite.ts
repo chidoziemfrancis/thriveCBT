@@ -1,5 +1,5 @@
 import { firstName } from '@/features/assignment';
-import { type Researcher } from '@/features/researcher/mockResearchers';
+import type { Researcher } from '@/features/researcher/types/researcher.types';
 
 // Placeholder until the study has a domain; the code is what students actually need.
 export const INVITE_BASE_URL = 'https://thrivecbt.app/join/';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { MAX_CASELOAD } from '@/features/researcher/mockResearchers';
-import { MOCK_RESEARCHERS } from '@/features/researcher/mockResearchers';
+import { MAX_CASELOAD } from '@/features/researcher/constants/caseload';
+import { MOCK_RESEARCHERS } from './fixtures/mockResearchers';
 import { inviteLink, inviteMessage } from '@/features/researcher/invite';
 
 const grace = MOCK_RESEARCHERS.find((r) => r.id === 'r-grace')!;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { firstName, initials } from '@/features/assignment';
-import { type Researcher } from '@/features/researcher/mockResearchers';
+import type { Researcher } from '@/features/researcher/types/researcher.types';
 
 function researcher(overrides: Partial<Researcher>): Researcher {
   return {

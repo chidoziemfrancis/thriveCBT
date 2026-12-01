@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { alertStatus, handledIds, openAlerts, studentAlerts } from '@/features/researcher/alerts';
-import { mockCaseload } from '@/features/researcher/caseload';
+import { mockCaseload } from './fixtures/mockCaseload';
 import { needsYou } from '@/features/researcher/todayLogic';
 
 const mockMemory = new Map<string, unknown>();
