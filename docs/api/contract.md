@@ -221,7 +221,6 @@ All routes need the `researcher` role and only ever return the researcher's own 
 | GET    | `/v1/researcher/students/:id/epqr`              | all 100 answers and the four scale scores                                                                                             |
 | GET    | `/v1/researcher/students/:id/moods`             | mood entries                                                                                                                          |
 | GET    | `/v1/researcher/students/:id/sessions`          | progress and answers per session                                                                                                      |
-| GET    | `/v1/researcher/students/:id/journal`           | entries (only if the study team allows it, see section 6)                                                                             |
 | GET    | `/v1/researcher/students/:id/thought-records`   | thought records                                                                                                                       |
 | GET    | `/v1/researcher/students/:id/activities`        | planned activities and ratings                                                                                                        |
 | GET    | `/v1/researcher/students/:id/coping`            | toolkit, tool uses, stress entries, crisis-plan parts filled                                                                          |
@@ -349,18 +348,18 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 
 ## 6. Who sees what
 
-For the study team to confirm before B4.
+Agreed with the study team; the journal decision was made on 2026-12-01.
 
-| Data                                                                             | Student                           | Their researcher       | Study lead                                        |
-| -------------------------------------------------------------------------------- | --------------------------------- | ---------------------- | ------------------------------------------------- |
-| PHQ-9 answers and score                                                          | Own band and score, as in the app | Yes                    | Yes                                               |
-| EPQ-R answers and scale scores                                                   | No scores shown                   | Yes                    | Yes                                               |
-| Session answers, moods, thought log, activities, coping, positive log, well plan | Yes                               | Yes, read-only         | Yes                                               |
-| Journal                                                                          | Yes                               | **To confirm**         | Same as researcher                                |
-| Crisis plan                                                                      | Yes, on the phone only            | Number of parts filled | No                                                |
-| Emergency contact                                                                | Yes                               | Yes, every view logged | Yes, every view logged                            |
-| Call notes                                                                       | No                                | Yes                    | Yes                                               |
-| Chat                                                                             | Own conversation                  | Own students only      | Only if the study team decides chat is study data |
+| Data                                                                             | Student                           | Their researcher                                    | Study lead                                        |
+| -------------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
+| PHQ-9 answers and score                                                          | Own band and score, as in the app | Yes                                                 | Yes                                               |
+| EPQ-R answers and scale scores                                                   | No scores shown                   | Yes                                                 | Yes                                               |
+| Session answers, moods, thought log, activities, coping, positive log, well plan | Yes                               | Yes, read-only                                      | Yes                                               |
+| Journal                                                                          | Yes                               | **No, private to the student** (decided 2026-12-01) | No                                                |
+| Crisis plan                                                                      | Yes, on the phone only            | Number of parts filled                              | No                                                |
+| Emergency contact                                                                | Yes                               | Yes, every view logged                              | Yes, every view logged                            |
+| Call notes                                                                       | No                                | Yes                                                 | Yes                                               |
+| Chat                                                                             | Own conversation                  | Own students only                                   | Only if the study team decides chat is study data |
 
 ## 7. Phone storage to server
 
@@ -411,7 +410,6 @@ What each key the app stores today becomes. "Stays on phone" means it never goes
 
 | Question                                                    | Who        | Needed by |
 | ----------------------------------------------------------- | ---------- | --------- |
-| Can researchers read the journal?                           | Study team | B4        |
 | Does the crisis plan stay on the phone only?                | Study team | B4        |
 | Is chat study data (exported and analysed) or support only? | Study team | B6        |
 | Minimum age, and who can join (undergraduates only)?        | Study team | B3        |
