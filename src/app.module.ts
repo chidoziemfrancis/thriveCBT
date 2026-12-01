@@ -18,6 +18,7 @@ import { BeliefsModule } from './modules/beliefs/beliefs.module.js';
 import { HomeworkModule } from './modules/homework/homework.module.js';
 import { JournalModule } from './modules/journal/journal.module.js';
 import { MoodModule } from './modules/mood/mood.module.js';
+import { ResearcherModule } from './modules/researcher/researcher.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { ThoughtsModule } from './modules/thoughts/thoughts.module.js';
 import { WellbeingModule } from './modules/wellbeing/wellbeing.module.js';
@@ -69,6 +70,7 @@ const ACCESS_TOKEN_TTL = '15m';
     CopingModule,
     WellbeingModule,
     HomeworkModule,
+    ResearcherModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

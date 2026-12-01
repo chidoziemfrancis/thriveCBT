@@ -1,0 +1,15 @@
+/// A researcher's working hours (also the reply hours students see and the slots offered for
+/// check-ins) and which notifications they want. Created on first save; until then the defaults
+/// apply: weekdays 9:00 to 17:00, both notifications on.
+model ResearcherSettings {
+  userId         String   @id @map("user_id") @db.Uuid
+  hours          Json
+  notifyMessages Boolean  @default(true) @map("notify_messages")
+  notifyCalls    Boolean  @default(true) @map("notify_calls")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("researcher_settings")
+}
