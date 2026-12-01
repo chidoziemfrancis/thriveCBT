@@ -264,13 +264,13 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] ResearcherSettings model; `GET` and `PATCH /v1/researcher/profile`, `GET` and `PUT /v1/researcher/settings`
 - [x] `GET /v1/researcher/students`: the researcher's own students with week, last activity, this week's moods, alerts and sessions done
 - [x] App: researcher profile, invite code, working hours and notification switches come from the server; the caseload limit is read-only (set by the study team)
-- [ ] App: the student list switches together with student details after B5.2, so tapping a student always works
 
 ### B5.2 Student details · `feat/researcher-student-api`
 
 - [x] `GET /v1/researcher/students/:id` and its `phq9`, `epqr`, `moods`, `sessions`, `thought-records`, `activities`, `coping`, `positive-entries` and `well-plan`, read-only and only for the researcher's own students
 - [x] No journal route: the journal stays private (decided 2026-12-01)
-- [ ] App: student list and details switched from demo data (waiting for the go-ahead)
+- [x] App: the student list, a student's details and the home and alerts screens show the researcher's real students; the demo students are now only test fixtures
+- [x] App: the researcher-side journal screens are removed, and session reflections (which also go into the journal) are hidden
 
 ### Still to do in B5
 
