@@ -1,4 +1,5 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 
@@ -15,6 +16,8 @@ import {
   studentActivitiesSchema,
   type StudentCoping,
   studentCopingSchema,
+  studentEmergencyContactSchema,
+  type StudentEmergencyContact,
   type StudentEpqr,
   studentEpqrSchema,
   studentIdParamsSchema,
@@ -188,5 +191,24 @@ export class StudentDetailController {
     @Param(idPipe) { id }: { id: string },
   ): Promise<StudentWellPlan> {
     return this.students.wellPlan(user.id, id);
+  }
+  @Get(':id/emergency-contact')
+  @ApiOperation({
+    operationId: 'getStudentEmergencyContact',
+    summary:
+      'The student’s emergency contact, for when you’re seriously worried; every look is written to the audit log',
+  })
+  @ApiZodResponse(200, studentEmergencyContactSchema, 'The contact')
+  @ApiErrors(...ERRORS)
+  emergencyContact(
+    @CurrentUser() user: AuthUser,
+    @Param(idPipe) { id }: { id: string },
+    @Req() request: Request,
+  ): Promise<StudentEmergencyContact> {
+    return this.students.emergencyContact(
+      user.id,
+      id,
+      request.id ? String(request.id) : undefined,
+    );
   }
 }

@@ -16,10 +16,13 @@ import { MoodService } from '../../../mood/services/mood.service.js';
 import { SessionsService } from '../../../sessions/services/sessions.service.js';
 import { ThoughtRecordsService } from '../../../thoughts/services/thought-records.service.js';
 import { studyWeek } from '../../../users/students/services/students.service.js';
+import { AuditService } from '../../../audit/services/audit.service.js';
+import { EmergencyContactService } from '../../../wellbeing/emergency-contact/services/emergency-contact.service.js';
 import { WellPlanService } from '../../../wellbeing/well-plan/services/well-plan.service.js';
 import { CaseloadRepository } from '../../caseload/repositories/caseload.repository.js';
 import type {
   StudentCoping,
+  StudentEmergencyContact,
   StudentEpqr,
   StudentPhq9,
   StudentSummary,
@@ -57,6 +60,8 @@ export class StudentDetailService {
     private readonly toolkit: ToolkitService,
     private readonly stress: StressLogService,
     private readonly wellPlanData: WellPlanService,
+    private readonly contacts: EmergencyContactService,
+    private readonly audit: AuditService,
   ) {}
 
   /** Throws NOT_FOUND unless this is the researcher's own student. */
@@ -183,5 +188,34 @@ export class StudentDetailService {
     if (!plan) return { plan: null };
     const { updatedAt: _updated, deletedAt: _deleted, ...content } = plan;
     return { plan: content };
+  }
+
+  /**
+   * Someone else's name and number, given in trust for emergencies. Every look is written to the
+   * audit log first, whether or not there's a contact, so the study can account for each one; if
+   * the record can't be written, the contact isn't shown.
+   */
+  async emergencyContact(
+    researcherId: string,
+    studentId: string,
+    requestId?: string,
+  ): Promise<StudentEmergencyContact> {
+    await this.mine(researcherId, studentId);
+    const [item] = (await this.contacts.list(studentId, {})).items;
+    const contact = item && !item.deletedAt ? item : null;
+    await this.audit.record({
+      actorId: researcherId,
+      action: 'emergency_contact.viewed',
+      targetType: 'student',
+      targetId: studentId,
+      requestId,
+      metadata: { found: contact !== null },
+    });
+    if (!contact) throw new AppError(COMMON_ERRORS.NOT_FOUND);
+    return {
+      name: contact.name,
+      relationship: contact.relationship,
+      phone: contact.phone,
+    };
   }
 }

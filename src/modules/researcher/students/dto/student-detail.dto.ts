@@ -82,3 +82,12 @@ export const studentWellPlanSchema = z.object({
 export type StudentWellPlan = z.infer<typeof studentWellPlanSchema>;
 
 export const studentIdParamsSchema = z.object({ id: z.uuid() });
+
+export const studentEmergencyContactSchema = z.object({
+  name: z.string(),
+  relationship: z.string(),
+  phone: z.string(),
+});
+export type StudentEmergencyContact = z.infer<
+  typeof studentEmergencyContactSchema
+>;

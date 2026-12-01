@@ -5,6 +5,8 @@ import type { ToolkitService } from '../../../coping/toolkit/services/toolkit.se
 import type { MoodService } from '../../../mood/services/mood.service.js';
 import type { SessionsService } from '../../../sessions/services/sessions.service.js';
 import type { ThoughtRecordsService } from '../../../thoughts/services/thought-records.service.js';
+import type { AuditService } from '../../../audit/services/audit.service.js';
+import type { EmergencyContactService } from '../../../wellbeing/emergency-contact/services/emergency-contact.service.js';
 import type { WellPlanService } from '../../../wellbeing/well-plan/services/well-plan.service.js';
 import type { CaseloadRepository } from '../../caseload/repositories/caseload.repository.js';
 import type { StudentDetailRepository } from '../repositories/student-detail.repository.js';
@@ -20,7 +22,17 @@ const meta = (deletedAt: string | null = null) => ({
   deletedAt,
 });
 
-function setup() {
+function setup(
+  contactItems: unknown[] = [
+    {
+      name: 'Ngozi Eze',
+      relationship: 'Aunt',
+      phone: '0803 555 0101',
+      updatedAt: NOW.toISOString(),
+      deletedAt: null,
+    },
+  ],
+) {
   const repository = {
     match: vi.fn(async (researcherId: string, studentId: string) =>
       researcherId === 'grace' && studentId === 'kemi'
@@ -96,6 +108,8 @@ function setup() {
       { note: 'Hold on', updatedAt: NOW.toISOString(), deletedAt: null },
     ]),
   };
+  const contacts = { list: list(contactItems) };
+  const audit = { record: vi.fn(async (_entry: object) => undefined) };
   const service = new StudentDetailService(
     repository as unknown as StudentDetailRepository,
     caseload as unknown as CaseloadRepository,
@@ -107,8 +121,10 @@ function setup() {
     toolkit as unknown as ToolkitService,
     stress as unknown as StressLogService,
     wellPlan as unknown as WellPlanService,
+    contacts as unknown as EmergencyContactService,
+    audit as unknown as AuditService,
   );
-  return { service, repository, moods };
+  return { service, repository, moods, audit };
 }
 
 describe('StudentDetailService', () => {
@@ -175,6 +191,55 @@ describe('StudentDetailService', () => {
     await expect(service.wellPlan('grace', 'kemi')).resolves.toEqual({
       plan: { note: 'Hold on' },
     });
+  });
+
+  it('shows the emergency contact and records who looked, and when', async () => {
+    const { service, audit } = setup();
+    await expect(
+      service.emergencyContact('grace', 'kemi', 'req-1'),
+    ).resolves.toEqual({
+      name: 'Ngozi Eze',
+      relationship: 'Aunt',
+      phone: '0803 555 0101',
+    });
+    expect(audit.record).toHaveBeenCalledWith({
+      actorId: 'grace',
+      action: 'emergency_contact.viewed',
+      targetType: 'student',
+      targetId: 'kemi',
+      requestId: 'req-1',
+      metadata: { found: true },
+    });
+  });
+
+  it('records a look even when there is no contact, then says not found', async () => {
+    const { service, audit } = setup([]);
+    await expect(
+      service.emergencyContact('grace', 'kemi'),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: { found: false } }),
+    );
+  });
+
+  it('never shows the contact if the look can’t be recorded', async () => {
+    const { service, audit } = setup();
+    audit.record.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.emergencyContact('grace', 'kemi')).rejects.toThrow(
+      'db down',
+    );
+  });
+
+  it('records nothing for another researcher’s student', async () => {
+    const { service, audit } = setup();
+    await expect(
+      service.emergencyContact('tunde', 'kemi'),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('has no way to read the journal', () => {
