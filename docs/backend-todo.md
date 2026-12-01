@@ -263,7 +263,8 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 - [x] ResearcherSettings model; `GET` and `PATCH /v1/researcher/profile`, `GET` and `PUT /v1/researcher/settings`
 - [x] `GET /v1/researcher/students`: the researcher's own students with week, last activity, this week's moods, alerts and sessions done
-- [ ] App: researcher profile, settings and student list switched from mock data (waiting for the go-ahead)
+- [x] App: researcher profile, invite code, working hours and notification switches come from the server; the caseload limit is read-only (set by the study team)
+- [ ] App: the student list switches together with student details after B5.2, so tapping a student always works
 
 ### Still to do in B5
 
