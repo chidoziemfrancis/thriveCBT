@@ -7,5 +7,6 @@ import { PositiveEntriesService } from './services/positive-entries.service.js';
 @Module({
   controllers: [PositiveEntriesController],
   providers: [PositiveEntriesService, PositiveEntriesRepository],
+  exports: [PositiveEntriesService],
 })
 export class BeliefsModule {}

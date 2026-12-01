@@ -7,5 +7,6 @@ import { ThoughtRecordsService } from './services/thought-records.service.js';
 @Module({
   controllers: [ThoughtRecordsController],
   providers: [ThoughtRecordsService, ThoughtRecordsRepository],
+  exports: [ThoughtRecordsService],
 })
 export class ThoughtsModule {}

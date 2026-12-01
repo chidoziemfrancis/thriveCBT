@@ -20,5 +20,6 @@ import { ToolkitService } from './toolkit/services/toolkit.service.js';
     CrisisPlanService,
     CrisisPlanRepository,
   ],
+  exports: [ToolkitService, StressLogService],
 })
 export class CopingModule {}

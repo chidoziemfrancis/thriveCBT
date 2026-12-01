@@ -7,5 +7,6 @@ import { MoodService } from './services/mood.service.js';
 @Module({
   controllers: [MoodController],
   providers: [MoodService, MoodRepository],
+  exports: [MoodService],
 })
 export class MoodModule {}

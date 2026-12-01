@@ -7,5 +7,6 @@ import { PlannedActivitiesService } from './services/planned-activities.service.
 @Module({
   controllers: [PlannedActivitiesController],
   providers: [PlannedActivitiesService, PlannedActivitiesRepository],
+  exports: [PlannedActivitiesService],
 })
 export class ActivitiesModule {}

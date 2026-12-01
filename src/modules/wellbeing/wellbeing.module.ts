@@ -15,5 +15,6 @@ import { WellPlanService } from './well-plan/services/well-plan.service.js';
     EmergencyContactService,
     EmergencyContactRepository,
   ],
+  exports: [WellPlanService, EmergencyContactService],
 })
 export class WellbeingModule {}
