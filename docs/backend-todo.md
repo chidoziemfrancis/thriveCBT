@@ -285,7 +285,7 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] The student list's `openAlerts` leaves out handled alerts
 - [x] Inactivity check (5 quiet days, one gentle alert per quiet spell); scheduled daily with the B6 jobs
 - [x] Fix: a user has one ResearcherSettings, not a list
-- [ ] App: alerts and their handling come from the server (waiting for the go-ahead)
+- [x] App: alerts and what's done about them come from the server; nothing is worked out or stored on the phone any more
 
 ### Still to do in B5
 
