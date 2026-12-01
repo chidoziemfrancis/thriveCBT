@@ -272,11 +272,16 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] App: the student list, a student's details and the home and alerts screens show the researcher's real students; the demo students are now only test fixtures
 - [x] App: the researcher-side journal screens are removed, and session reflections (which also go into the journal) are hidden
 
+### B5.3 Emergency contact, with a record · `feat/emergency-contact-view`
+
+- [x] Shared `audit` module: an append-only record callers write before acting
+- [x] `GET /v1/researcher/students/:id/emergency-contact`; every look is written to the audit log first, and nothing is shown if it can't be
+- [ ] App: the researcher can open a student's emergency contact (waiting for the go-ahead)
+
 ### Still to do in B5
 
 - [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
-- [ ] Modules: `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
-- [ ] Emergency contact views written to the audit log
+- [ ] Modules: `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
 

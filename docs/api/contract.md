@@ -226,11 +226,12 @@ All routes need the `researcher` role and only ever return the researcher's own 
 | GET    | `/v1/researcher/students/:id/coping`            | `{ toolkit: [cardId], toolUses, stressEntries, crisisPlanParts }`                                                                                                     |
 | GET    | `/v1/researcher/students/:id/positive-entries`  | positive evidence                                                                                                                                                     |
 | GET    | `/v1/researcher/students/:id/well-plan`         | staying-well plan                                                                                                                                                     |
-| GET    | `/v1/researcher/students/:id/emergency-contact` | `{ name, relationship, phone }`; every call writes the audit log                                                                                                      |
+| GET    | `/v1/researcher/students/:id/emergency-contact` | `{ name, relationship, phone }`, or `404` if the student hasn't given one; every look, found or not, is written to the audit log first (built in B5.3)                |
 
 All read-only. The researcher never edits a student's own data.
 
 - A student's details (built in B5.2) answer `NOT_FOUND` for anyone who isn't the researcher's own student, the same as for a student who doesn't exist. Deleted items are left out. Lists come as `{ items }` in the same shapes the student's phone syncs, decrypted; `epqr` is `404` until it's taken, and `well-plan` is `{ plan }` or `{ plan: null }`. There is no journal route: the journal stays private to the student.
+- Every look at an emergency contact writes an audit row first (`emergency_contact.viewed`, who, which student, when, the request id, and whether there was a contact). If that row can't be written, the contact isn't returned.
 - The student list (built in B5.1) only ever includes the researcher's own matched students. `lastActiveAt` is the latest app open (token refresh) or saved change, `null` if never. `moodsThisWeek` gives the last 7 days of moods with their times, so the app can group them by the student's own days. Until alert handling arrives in B5.4, every alert counts as open.
 
 ### 4.3 Alerts
