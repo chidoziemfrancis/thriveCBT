@@ -26,3 +26,8 @@ export type Researcher = {
   capacity: number;
   studentCount: number;
 };
+
+export type ServerAlert = ResponseOf<'/v1/researcher/alerts', 'get'>['items'][number];
+export type ServerAlertDetail = ResponseOf<'/v1/researcher/alerts/{id}', 'get'>;
+export type ServerAlertEvent = ServerAlertDetail['events'][number];
+export type AlertEventBody = BodyOf<'/v1/researcher/alerts/{id}/events', 'post'>;

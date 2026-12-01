@@ -1,30 +1,21 @@
 import { JOIN_EARLY_MIN } from '@/features/checkin/checkinLogic';
 
 import type { Call, CaseloadStudent } from './caseload';
-
-import { INACTIVE_DAYS, SEVERE_PHQ9, openAlerts } from './alerts';
-
-export { INACTIVE_DAYS, SEVERE_PHQ9 };
+import { openAlerts, type StudentAlert } from './alerts';
 
 export type NeedsYou = {
   student: CaseloadStudent;
   reason: string;
   urgent: boolean;
   alertId: string;
+  status: StudentAlert['status'];
 };
 
-/**
- * Students who need attention today: each one's most serious open alert, urgent first. Alerts
- * the researcher has marked as handled no longer count.
- */
-export function needsYou(
-  students: CaseloadStudent[],
-  now = new Date(),
-  handled: string[] = []
-): NeedsYou[] {
+/** Students who need attention: each one's most serious alert not handled yet, urgent first. */
+export function needsYou(alerts: StudentAlert[]): NeedsYou[] {
   const seen = new Set<string>();
   const items: NeedsYou[] = [];
-  for (const alert of openAlerts(students, handled, now)) {
+  for (const alert of openAlerts(alerts)) {
     if (seen.has(alert.student.id)) continue;
     seen.add(alert.student.id);
     items.push({
@@ -32,6 +23,7 @@ export function needsYou(
       reason: alert.title,
       urgent: alert.urgent,
       alertId: alert.id,
+      status: alert.status,
     });
   }
   return items;

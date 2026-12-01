@@ -3,10 +3,14 @@ import { api } from '@/lib/axios';
 import { toApiError } from '@/lib/api-error';
 
 import type {
+  AlertEventBody,
   CaseloadItem,
   ResearcherProfile,
   ResearcherProfileUpdate,
   ResearcherSettings,
+  ServerAlert,
+  ServerAlertDetail,
+  ServerAlertEvent,
   StudentEmergencyContact,
   StudentEpqr,
   StudentMoods,
@@ -21,6 +25,8 @@ export const researcherKeys = {
   settings: () => [...researcherKeys.all, 'settings'] as const,
   students: () => [...researcherKeys.all, 'students'] as const,
   student: (id: string, part: string) => [...researcherKeys.students(), id, part] as const,
+  alerts: () => [...researcherKeys.all, 'alerts'] as const,
+  alert: (id: string) => [...researcherKeys.alerts(), id] as const,
 };
 
 const student = (id: string, part = '') =>
@@ -49,6 +55,17 @@ export const researcherService = {
   /** Every call is recorded by the server, so only call it when the researcher asks to see it. */
   getEmergencyContact: (id: string) =>
     api.get<StudentEmergencyContact>(student(id, 'emergency-contact')).then((r) => r.data),
+  /** Every alert, open and handled, so screens can show a handled alert's record too. */
+  listAlerts: () =>
+    api
+      .get<{ items: ServerAlert[] }>('/researcher/alerts', { params: { status: 'all' } })
+      .then((r) => r.data.items),
+  getAlert: (id: string) =>
+    api.get<ServerAlertDetail>(`/researcher/alerts/${encodeURIComponent(id)}`).then((r) => r.data),
+  addAlertEvent: (id: string, body: AlertEventBody) =>
+    api
+      .post<ServerAlertEvent>(`/researcher/alerts/${encodeURIComponent(id)}/events`, body)
+      .then((r) => r.data),
   getSessions: (id: string) =>
     api.get<StudentSessions>(student(id, 'sessions')).then((r) => r.data.items),
 };

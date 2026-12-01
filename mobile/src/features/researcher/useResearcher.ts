@@ -4,10 +4,10 @@ import { useCallback, useState } from 'react';
 import type { Researcher } from '@/features/researcher/types/researcher.types';
 import { useSessionStore } from '@/stores/session.store';
 
-import { handledIds } from './alerts';
+import { toStudentAlerts } from './alerts';
 import { withLoggedCalls } from './callLog';
 import { useCallLog } from './callLogStore';
-import { useAlertEvents } from './alertStore';
+import { useAlertList } from './hooks/useAlerts';
 import { useCaseload } from './hooks/useCaseload';
 import {
   DEFAULT_SETTINGS,
@@ -19,8 +19,8 @@ import { useSchedule } from './scheduleStore';
 
 /**
  * Everything the researcher screens show: their own profile and settings and their real students
- * from the server, plus calls booked and alerts handled on this phone until those move to the
- * server (B5.4, B5.5). "Now" is refreshed on focus so "today" stays current.
+ * and their alerts from the server, plus calls booked on this phone until calls move to the server
+ * (B5.5). "Now" is refreshed on focus so "today" stays current.
  */
 export function useResearcher() {
   const [now, setNow] = useState(() => new Date());
@@ -30,7 +30,7 @@ export function useResearcher() {
   const settings = useResearcherSettings().data ?? DEFAULT_SETTINGS;
   const caseload = useCaseload();
   const { bookings, cancelled } = useSchedule();
-  const alertEvents = useAlertEvents();
+  const alertList = useAlertList();
   const callLog = useCallLog();
   const records = Object.values(callLog);
 
@@ -56,6 +56,7 @@ export function useResearcher() {
     error: profile.error ?? caseload.error,
     refetch: () => {
       void profile.refetch();
+      void alertList.refetch();
       caseload.refetch();
     },
     students: caseload.students.map((s) => ({
@@ -67,7 +68,6 @@ export function useResearcher() {
     })),
     // A call with a note has happened, so it leaves the upcoming list.
     calls: allCalls([], bookings, cancelled).filter((c) => !callLog[c.id]),
-    alertEvents,
-    handled: handledIds(alertEvents),
+    alerts: toStudentAlerts(alertList.data ?? [], caseload.students),
   };
 }

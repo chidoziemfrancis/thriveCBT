@@ -15,7 +15,6 @@ import {
   needsYou,
   nextCall,
 } from '@/features/researcher/todayLogic';
-import { alertStatus } from '@/features/researcher/alerts';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -81,13 +80,13 @@ function NextCall({
 }
 
 export default function ResearcherHomeScreen() {
-  const { researcher, students, calls, now, handled, alertEvents } = useResearcher();
+  const { researcher, students, calls, now, alerts } = useResearcher();
   const byId = (id: string) => students.find((s) => s.id === id);
 
   const next = nextCall(calls, now);
   const nextStudent = next && byId(next.studentId);
   const later = callsToday(calls, now).filter((c) => c !== next && callState(c, now) !== 'done');
-  const flagged = needsYou(students, now, handled);
+  const flagged = needsYou(alerts);
 
   function openCall(id: string) {
     haptics.tick();
@@ -136,7 +135,7 @@ export default function ResearcherHomeScreen() {
         {flagged.length === 0 ? (
           <Text style={styles.empty}>Nothing urgent. Everyone is okay.</Text>
         ) : (
-          flagged.map(({ student, reason, urgent, alertId }, i) => (
+          flagged.map(({ student, reason, urgent, alertId, status }, i) => (
             <Pressable
               key={student.id}
               accessibilityRole="button"
@@ -155,9 +154,7 @@ export default function ResearcherHomeScreen() {
               <View style={styles.rowText}>
                 <Text style={styles.rowName}>{student.name}</Text>
                 <Text style={[styles.rowMeta, urgent && { color: colors.danger }]}>{reason}</Text>
-                {alertStatus(alertEvents[alertId]) === 'acknowledged' && (
-                  <Text style={styles.onIt}>You’re on it</Text>
-                )}
+                {status === 'acknowledged' && <Text style={styles.onIt}>You’re on it</Text>}
               </View>
               <ChevronRightIcon size={16} color={colors.inkFaint} />
             </Pressable>

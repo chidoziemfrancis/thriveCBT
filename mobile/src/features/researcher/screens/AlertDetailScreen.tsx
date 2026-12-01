@@ -8,15 +8,16 @@ import type { FeatureIconName } from '@/components/icons/FeatureIcon';
 import BackButton from '@/components/ui/BackButton';
 import Button from '@/components/ui/Button';
 import Screen from '@/components/ui/Screen';
-import { alertStatus, studentAlerts } from '@/features/researcher/alerts';
-import { AlertEvent, addAlertEvent } from '@/features/researcher/alertStore';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
+import { useAddAlertEvent, useAlertDetail } from '@/features/researcher/hooks/useAlerts';
 import { useOpenEmergencyContact } from '@/features/researcher/hooks/useEmergencyContact';
+import type { ServerAlertEvent } from '@/features/researcher/types/researcher.types';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
-const EVENT_LABEL: Record<AlertEvent['type'], string> = {
+const EVENT_LABEL: Record<ServerAlertEvent['type'], string> = {
   acknowledged: 'You’re on it',
   note: 'Note',
   contactViewed: 'Emergency contact opened',
@@ -64,11 +65,14 @@ function Action({
  */
 export default function AlertDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, alertEvents, now } = useResearcher();
+  const { alerts, isLoading, error, refetch } = useResearcher();
+  const detail = useAlertDetail(id);
+  const add = useAddAlertEvent(id);
   const [note, setNote] = useState('');
   const openContactRequest = useOpenEmergencyContact();
 
-  const alert = students.flatMap((s) => studentAlerts(s, now)).find((a) => a.id === id);
+  const alert = alerts.find((a) => a.id === id);
+  if (!alert && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
   if (!alert) {
     return (
       <Screen>
@@ -80,27 +84,36 @@ export default function AlertDetailScreen() {
 
   const { student } = alert;
   const first = student.name.split(' ')[0];
-  const events = alertEvents[alert.id] ?? [];
-  const status = alertStatus(events);
+  const events = detail.data?.events ?? [];
+  const status = detail.data?.status ?? alert.status;
   const handled = status === 'handled';
   const hasNote = events.some((e) => e.type === 'note' || e.type === 'handled');
 
-  function log(type: AlertEvent['type'], text?: string) {
-    addAlertEvent(alert!.id, type, text);
+  // Saved on the server first; the timeline shows it once the server has it.
+  function log(type: ServerAlertEvent['type'], text?: string, then?: () => void) {
+    add.mutate(
+      { type, ...(text?.trim() ? { text: text.trim() } : {}) },
+      {
+        onSuccess: () => {
+          void detail.refetch();
+          then?.();
+        },
+      }
+    );
   }
 
   function addNote() {
     if (!note.trim()) return;
-    log('note', note);
-    setNote('');
+    log('note', note, () => setNote(''));
     haptics.tick();
   }
 
   function markHandled() {
     // A handled alert always says what was done, so a typed note goes with it.
-    log('handled', note || undefined);
-    setNote('');
-    haptics.success();
+    log('handled', note || undefined, () => {
+      setNote('');
+      haptics.success();
+    });
   }
 
   function openContact() {
@@ -114,10 +127,12 @@ export default function AlertDetailScreen() {
           style: 'destructive',
           onPress: () =>
             openContactRequest.mutate(student.id, {
-              onSuccess: () => log('contactViewed'),
-              // The look is recorded on the server even when there's no contact.
+              // The look itself is always recorded by the server; this adds it to the timeline.
+              onSuccess: () => !handled && log('contactViewed'),
               onError: (error) => {
-                if (error.code === 'NOT_FOUND') log('contactViewed', 'No emergency contact given');
+                if (error.code === 'NOT_FOUND' && !handled) {
+                  log('contactViewed', 'No emergency contact given');
+                }
               },
             }),
         },
@@ -159,14 +174,21 @@ export default function AlertDetailScreen() {
               </Pressable>
               <View style={styles.flex}>
                 {status === 'new' ? (
-                  <Button onPress={() => log('acknowledged')}>I’m on it</Button>
+                  <Button loading={add.isPending} onPress={() => log('acknowledged')}>
+                    I’m on it
+                  </Button>
                 ) : (
-                  <Button disabled={!hasNote && !note.trim()} onPress={markHandled}>
+                  <Button
+                    disabled={!hasNote && !note.trim()}
+                    loading={add.isPending}
+                    onPress={markHandled}
+                  >
                     Mark as handled
                   </Button>
                 )}
               </View>
             </View>
+            {add.isError && <Text style={styles.hint}>{add.error.message}</Text>}
             {status !== 'new' && !hasNote && !note.trim() && (
               <Text style={styles.hint}>Add a note about what you did first.</Text>
             )}
