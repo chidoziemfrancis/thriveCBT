@@ -266,10 +266,16 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] App: researcher profile, invite code, working hours and notification switches come from the server; the caseload limit is read-only (set by the study team)
 - [ ] App: the student list switches together with student details after B5.2, so tapping a student always works
 
+### B5.2 Student details · `feat/researcher-student-api`
+
+- [x] `GET /v1/researcher/students/:id` and its `phq9`, `epqr`, `moods`, `sessions`, `thought-records`, `activities`, `coping`, `positive-entries` and `well-plan`, read-only and only for the researcher's own students
+- [x] No journal route: the journal stays private (decided 2026-12-01)
+- [ ] App: student list and details switched from demo data (waiting for the go-ahead)
+
 ### Still to do in B5
 
 - [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
-- [ ] Modules: student detail (B5.2), `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
+- [ ] Modules: `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
 - [ ] Emergency contact views written to the audit log
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
