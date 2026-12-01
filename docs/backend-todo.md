@@ -278,10 +278,19 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] `GET /v1/researcher/students/:id/emergency-contact`; every look is written to the audit log first, and nothing is shown if it can't be
 - [x] App: on an urgent alert the researcher can open the emergency contact; it's only fetched after they confirm, never in advance, and never cached
 
+### B5.4 Alerts · `feat/researcher-alerts-api`
+
+- [x] AlertEvent model; `GET /v1/researcher/alerts?status=`, `GET /v1/researcher/alerts/:id`, `POST /v1/researcher/alerts/:id/events`
+- [x] Notes encrypted; a handled alert is closed; escalating emails the study leads without details
+- [x] The student list's `openAlerts` leaves out handled alerts
+- [x] Inactivity check (5 quiet days, one gentle alert per quiet spell); scheduled daily with the B6 jobs
+- [x] Fix: a user has one ResearcherSettings, not a list
+- [ ] App: alerts and their handling come from the server (waiting for the go-ahead)
+
 ### Still to do in B5
 
-- [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
-- [ ] Modules: `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
+- [ ] Models: CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
+- [ ] Modules: `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
 

@@ -232,20 +232,23 @@ All read-only. The researcher never edits a student's own data.
 
 - A student's details (built in B5.2) answer `NOT_FOUND` for anyone who isn't the researcher's own student, the same as for a student who doesn't exist. Deleted items are left out. Lists come as `{ items }` in the same shapes the student's phone syncs, decrypted; `epqr` is `404` until it's taken, and `well-plan` is `{ plan }` or `{ plan: null }`. There is no journal route: the journal stays private to the student.
 - Every look at an emergency contact writes an audit row first (`emergency_contact.viewed`, who, which student, when, the request id, and whether there was a contact). If that row can't be written, the contact isn't returned.
-- The student list (built in B5.1) only ever includes the researcher's own matched students. `lastActiveAt` is the latest app open (token refresh) or saved change, `null` if never. `moodsThisWeek` gives the last 7 days of moods with their times, so the app can group them by the student's own days. Until alert handling arrives in B5.4, every alert counts as open.
+- The student list (built in B5.1) only ever includes the researcher's own matched students. `lastActiveAt` is the latest app open (token refresh) or saved change, `null` if never. `moodsThisWeek` gives the last 7 days of moods with their times, so the app can group them by the student's own days. `openAlerts` counts alerts not handled yet.
 
 ### 4.3 Alerts
 
-| Method | Path                                | Body              | Returns                                                                        |
-| ------ | ----------------------------------- | ----------------- | ------------------------------------------------------------------------------ |
-| GET    | `/v1/researcher/alerts?status=open` |                   | `items`: `{ id, kind, urgent, studentId, title, quote?, detail?, at, status }` |
-| GET    | `/v1/researcher/alerts/:id`         |                   | the alert plus its `events`                                                    |
-| POST   | `/v1/researcher/alerts/:id/events`  | `{ type, text? }` | the saved event                                                                |
+| Method | Path                                              | Body              | Returns                                                                                                                        |
+| ------ | ------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/v1/researcher/alerts?status=open\|handled\|all` |                   | `items`: `{ id, kind, urgent, studentId, studentName, title, quote, detail, at, status }`, newest first; `open` is the default |
+| GET    | `/v1/researcher/alerts/:id`                       |                   | the alert plus its `events`                                                                                                    |
+| POST   | `/v1/researcher/alerts/:id/events`                | `{ type, text? }` | the saved event                                                                                                                |
 
 - `kind`: `question9`, `epqrWish`, `riskWords`, `phq9Rise`, `severe`, `inactive`.
 - Raised by the server: PHQ-9 question 9 above zero and EPQ-R question 76 Yes (on submit), risk words (on send), a final PHQ-9 at least 5 above the start, a score of 20 or more, and no activity for 5 days (daily job).
 - `type`: `acknowledged`, `note`, `contactViewed`, `escalated`, `handled`. `status` is `new` with no events, `handled` once handled, otherwise `acknowledged`.
-- Urgent alerts also send a push notification.
+- Urgent alerts also send a push notification (B6).
+
+- Built in B5.4. Only the researcher's own alerts; anyone else's answers `ALERT_NOT_FOUND`. Event text is encrypted on the server. A handled alert is closed: any further event answers `ALERT_ALREADY_HANDLED`. `escalated` emails every study lead (no names, answers or notes); a failed email never undoes the escalation.
+- The inactivity check raises one gentle alert per quiet spell (5 days with no app open or saved change, counted from matching if never active); it runs daily once the jobs arrive in B6.
 
 Errors: `ALERT_NOT_FOUND` (404), `ALERT_ALREADY_HANDLED` (409).
 
