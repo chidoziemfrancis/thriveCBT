@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Alert } from '../../../generated/prisma/client.js';
+import {
+  type Alert,
+  AlertEventType,
+  type Prisma,
+} from '../../../generated/prisma/client.js';
 import { PrismaService } from '../../../prisma/prisma.service.js';
 import type { AlertRequestedEvent } from '../../../events/alert-requested.event.js';
 
@@ -61,6 +65,47 @@ export class AlertsRepository {
     return this.prisma.user.findUnique({
       where: { id: researcherId },
       select: { email: true, researcherProfile: { select: { name: true } } },
+    });
+  }
+
+  private readonly withDetail = {
+    student: { select: { studentProfile: { select: { name: true } } } },
+    events: { orderBy: { createdAt: 'asc' } },
+  } satisfies Prisma.AlertInclude;
+
+  /** The researcher's own alerts, newest first; open means not handled yet. */
+  forResearcher(researcherId: string, status: 'open' | 'handled' | 'all') {
+    const handled = { events: { some: { type: AlertEventType.HANDLED } } };
+    const where: Prisma.AlertWhereInput =
+      status === 'open'
+        ? { researcherId, NOT: handled }
+        : status === 'handled'
+          ? { researcherId, ...handled }
+          : { researcherId };
+    return this.prisma.alert.findMany({
+      where,
+      include: this.withDetail,
+      orderBy: { raisedAt: 'desc' },
+    });
+  }
+
+  /** One alert, only if it's the researcher's own. */
+  findForResearcher(researcherId: string, alertId: string) {
+    return this.prisma.alert.findFirst({
+      where: { id: alertId, researcherId },
+      include: this.withDetail,
+    });
+  }
+
+  /** `text` must already be encrypted. */
+  addEvent(
+    alertId: string,
+    actorId: string,
+    type: AlertEventType,
+    text: string | null,
+  ) {
+    return this.prisma.alertEvent.create({
+      data: { alertId, actorId, type, text },
     });
   }
 }

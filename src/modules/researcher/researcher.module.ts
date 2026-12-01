@@ -10,6 +10,7 @@ import { WellbeingModule } from '../wellbeing/wellbeing.module.js';
 
 import { CaseloadRepository } from './caseload/repositories/caseload.repository.js';
 import { CaseloadService } from './caseload/services/caseload.service.js';
+import { InactivityService } from './inactivity/services/inactivity.service.js';
 import { ResearcherController } from './profile/controllers/researcher-profile.controller.js';
 import { ResearcherProfileRepository } from './profile/repositories/researcher-profile.repository.js';
 import { ResearcherProfileService } from './profile/services/researcher-profile.service.js';
@@ -39,7 +40,8 @@ import { ResearcherSettingsService } from './settings/services/researcher-settin
     CaseloadRepository,
     StudentDetailService,
     StudentDetailRepository,
+    InactivityService,
   ],
-  exports: [ResearcherSettingsService],
+  exports: [ResearcherSettingsService, InactivityService],
 })
 export class ResearcherModule {}

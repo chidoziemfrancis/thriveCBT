@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import { AlertEventType } from '../../../../generated/prisma/client.js';
 import { PrismaService } from '../../../../prisma/prisma.service.js';
 
 export type ActivityRow = {
@@ -69,7 +70,12 @@ export class CaseloadRepository {
   alertCounts(researcherId: string, studentIds: string[]) {
     return this.prisma.alert.groupBy({
       by: ['studentId', 'urgent'],
-      where: { researcherId, studentId: { in: studentIds } },
+      // Open means not handled yet.
+      where: {
+        researcherId,
+        studentId: { in: studentIds },
+        NOT: { events: { some: { type: AlertEventType.HANDLED } } },
+      },
       _count: { _all: true },
     });
   }
@@ -106,5 +112,12 @@ export class CaseloadRepository {
     logins.forEach((row) => consider(row.userId, row._max.createdAt));
     tables.flat().forEach((row) => consider(row.studentId, row._max.syncedAt));
     return latest;
+  }
+
+  /** Every student who has a researcher, with when they were matched. */
+  matchedStudents() {
+    return this.prisma.assignment.findMany({
+      select: { studentId: true, assignedAt: true },
+    });
   }
 }

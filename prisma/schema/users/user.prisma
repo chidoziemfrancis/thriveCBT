@@ -10,13 +10,13 @@ model User {
 
   studentProfile     StudentProfile?
   researcherProfile  ResearcherProfile?
-  invitesSent        Invite[]             @relation("InvitesSent")
+  invitesSent        Invite[]            @relation("InvitesSent")
   refreshTokens      RefreshToken[]
   emailCodes         EmailCode[]
   auditLogs          AuditLog[]
   consents           Consent[]
-  assignment         Assignment?          @relation("StudentAssignment")
-  caseload           Assignment[]         @relation("ResearcherCaseload")
+  assignment         Assignment?         @relation("StudentAssignment")
+  caseload           Assignment[]        @relation("ResearcherCaseload")
   phq9Results        Phq9Result[]
   epqrResult         EpqrResult?
   withdrawal         Withdrawal?
@@ -32,10 +32,11 @@ model User {
   crisisPlanProgress CrisisPlanProgress?
   wellPlan           WellPlan?
   emergencyContact   EmergencyContact?
-  alerts             Alert[]              @relation("StudentAlerts")
-  alertsToHandle     Alert[]              @relation("ResearcherAlerts")
+  alerts             Alert[]             @relation("StudentAlerts")
+  alertsToHandle     Alert[]             @relation("ResearcherAlerts")
   homeworkTicks      HomeworkTick[]
-  researcherSettings ResearcherSettings[]
+  researcherSettings ResearcherSettings?
+  alertEventsMade    AlertEvent[]        @relation("AlertEventsMade")
 
   @@index([role])
   @@map("users")
