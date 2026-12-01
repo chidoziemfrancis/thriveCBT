@@ -6,18 +6,17 @@ import { Glyph } from '@/components/icons/FeatureIcon';
 import type { FeatureIconName } from '@/components/icons/FeatureIcon';
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
-import { epqrSummary } from '@/features/assessment/epqr';
-import { severityBand } from '@/features/assessment/phq9';
+import { epqrSummary, severityBand } from '@/features/assessment';
 import { phq9Outcome } from '@/features/endOfStudy/endOfStudy';
-import { daysAgoLabel } from '@/features/journal/journalLogic';
-import { MOODS } from '@/features/mood/moods';
+import { MOODS } from '@/features/mood/constants/moods';
 import { dailyMoods, mostCommonMood } from '@/features/progress/progressLogic';
 import { callCounts, sessionsCompleted } from '@/features/researcher/caseload';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
 import { activeLabel, nextCallFor } from '@/features/researcher/studentsLogic';
 import { needsYou } from '@/features/researcher/todayLogic';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
-import { SESSIONS } from '@/features/sessions/sessions';
+import { SESSIONS } from '@/features/sessions/constants/sessions';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -122,8 +121,10 @@ function comingSoon(what: string) {
 
 export default function StudentProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, calls, now, handled } = useResearcher();
+  const { students, calls, now, handled, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student) {
     return (
@@ -271,25 +272,6 @@ export default function StudentProfileScreen() {
         >
           <Text style={styles.value}>
             {sessionsCompleted(student)} of {SESSIONS.length}
-          </Text>
-        </Row>
-        <Row
-          label="Journal"
-          onPress={() => {
-            haptics.tick();
-            router.push({
-              pathname: '/researcher/student/[id]/journal',
-              params: { id: student.id },
-            });
-          }}
-        >
-          <Text style={styles.value}>
-            {student.journal.length === 0
-              ? 'No entries yet'
-              : `${student.journal.length} ${student.journal.length === 1 ? 'entry' : 'entries'} · last ${daysAgoLabel(
-                  [...student.journal].sort((a, b) => b.at.localeCompare(a.at))[0].at,
-                  now
-                )}`}
           </Text>
         </Row>
         <Row

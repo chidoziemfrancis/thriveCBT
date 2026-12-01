@@ -9,7 +9,8 @@ import {
   WISHED_DEAD_INDEX,
   epqrMax,
   epqrScores,
-} from '@/features/assessment/epqr';
+} from '@/features/assessment';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -25,9 +26,11 @@ function longDate(iso: string) {
 /** The four EPQ-R scale scores with what each means, then all 100 answers like the paper form. */
 export default function EpqrAnswersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students } = useResearcher();
+  const { students, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
   const epqr = student?.epqr;
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student || !epqr) {
     return (

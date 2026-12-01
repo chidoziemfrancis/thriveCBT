@@ -4,11 +4,11 @@ import FeatureIcon from '@/components/icons/FeatureIcon';
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
 import HomeworkCard from '@/features/homework/components/HomeworkCard';
-import { practiceDays } from '@/features/homework/homework';
-import { usePracticeData } from '@/features/homework/usePracticeData';
+import { practiceDays } from '@/features/homework/utils/homework';
+import { usePracticeData } from '@/features/homework/hooks/usePracticeData';
 import { currentStudyWeek } from '@/features/home/currentWeek';
 import { sessionContent } from '@/features/sessions/content';
-import { SESSIONS } from '@/features/sessions/sessions';
+import { SESSIONS } from '@/features/sessions/constants/sessions';
 import { colors, fonts, type } from '@/theme';
 
 /** Each week's practice so far, with how many days it was done. */

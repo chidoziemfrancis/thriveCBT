@@ -10,6 +10,7 @@ import MoodFace from '@/features/mood/components/MoodFace';
 import { OUTCOME_LABELS } from '@/features/researcher/callLog';
 import { callCounts } from '@/features/researcher/caseload';
 import { nextCallFor } from '@/features/researcher/studentsLogic';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, type } from '@/theme';
@@ -36,8 +37,10 @@ function CallIcon({ missed }: { missed?: boolean }) {
 /** Every check-in with this student, like a phone's call history, plus the next one booked. */
 export default function StudentCallsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, calls, now } = useResearcher();
+  const { students, calls, now, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student) {
     return (

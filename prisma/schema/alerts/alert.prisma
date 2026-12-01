@@ -1,0 +1,62 @@
+model Alert {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  // Empty until the student is matched; the study lead is told in the meantime.
+  researcherId String?   @map("researcher_id") @db.Uuid
+  kind         AlertKind
+  urgent       Boolean
+  title        String
+  quote        String?
+  detail       String?
+  sourceId     String    @map("source_id")
+  raisedAt     DateTime  @default(now()) @map("raised_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  student    User         @relation("StudentAlerts", fields: [studentId], references: [id], onDelete: Cascade)
+  researcher User?        @relation("ResearcherAlerts", fields: [researcherId], references: [id], onDelete: SetNull)
+  events     AlertEvent[]
+
+  @@unique([kind, sourceId])
+  @@index([researcherId, raisedAt])
+  @@index([studentId])
+  @@map("alerts")
+}
+
+enum AlertKind {
+  QUESTION_9
+  EPQR_WISH
+  RISK_WORDS
+  PHQ9_RISE
+  SEVERE
+  INACTIVE
+
+  @@map("alert_kind")
+}
+
+/// One step in how a researcher dealt with an alert. Together they're the record of what was done.
+/// A note's text is encrypted with the field key, since it's about a student's safety.
+model AlertEvent {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  alertId   String         @map("alert_id") @db.Uuid
+  actorId   String?        @map("actor_id") @db.Uuid
+  type      AlertEventType
+  text      String?
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  alert Alert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  actor User? @relation("AlertEventsMade", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([alertId, createdAt])
+  @@map("alert_events")
+}
+
+enum AlertEventType {
+  ACKNOWLEDGED
+  NOTE
+  CONTACT_VIEWED
+  ESCALATED
+  HANDLED
+
+  @@map("alert_event_type")
+}

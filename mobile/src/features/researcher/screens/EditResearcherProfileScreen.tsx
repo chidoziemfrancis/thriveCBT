@@ -5,7 +5,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import BackButton from '@/components/ui/BackButton';
 import Button from '@/components/ui/Button';
 import Screen from '@/components/ui/Screen';
-import { updateSettings } from '@/features/researcher/settingsStore';
+import { useUpdateResearcherProfile } from '@/features/researcher/hooks/useResearcherAccount';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -16,20 +16,30 @@ export default function EditResearcherProfileScreen() {
   const { researcher } = useResearcher();
   const [name, setName] = useState(researcher?.name ?? '');
   const [bio, setBio] = useState(researcher?.bio ?? '');
+  const update = useUpdateResearcherProfile();
   const canSave = name.trim().length > 1 && bio.trim().length > 0;
 
   function save() {
-    updateSettings({ name: name.trim(), bio: bio.trim() });
-    haptics.success();
-    router.back();
+    update.mutate(
+      { name: name.trim(), bio: bio.trim() },
+      {
+        onSuccess: () => {
+          haptics.success();
+          router.back();
+        },
+      }
+    );
   }
 
   return (
     <Screen
       footer={
-        <Button disabled={!canSave} onPress={save}>
-          Save
-        </Button>
+        <>
+          {update.isError && <Text style={styles.error}>{update.error.message}</Text>}
+          <Button disabled={!canSave} loading={update.isPending} onPress={save}>
+            Save
+          </Button>
+        </>
       }
     >
       <BackButton />
@@ -91,4 +101,5 @@ const styles = StyleSheet.create({
   bio: { minHeight: 120, lineHeight: 23 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   hint: { fontFamily: fonts.medium, fontSize: 12, color: colors.inkFaint },
+  error: { fontFamily: fonts.medium, fontSize: 14, color: colors.danger, textAlign: 'center' },
 });

@@ -1,21 +1,21 @@
-import { readPlan, readRatings } from '@/features/activities/activities';
-import { readArrow } from '@/features/beliefs/beliefs';
-import { readGoal } from '@/features/wellbeing/wellbeing';
-import { copingCard, readTriggers, spotLabels } from '@/features/coping/coping';
+import { readPlan, readRatings } from '@/features/activities/utils/activities';
+import { readArrow } from '@/features/beliefs/utils/beliefs';
+import { readGoal } from '@/features/wellbeing/utils/wellbeing';
+import { copingCard, readTriggers, spotLabels } from '@/features/coping/utils/coping';
 import {
   CHECKLIST_NONE,
   type SessionContent,
   type StepAnswer,
 } from '@/features/sessions/content/types';
-import { emotionLabel } from '@/features/sessions/emotions';
-import { trapLabels } from '@/features/sessions/traps';
+import { emotionLabel } from '@/features/sessions/constants/emotions';
+import { trapLabels } from '@/features/sessions/constants/traps';
 import {
   FLIPPED,
   type SessionRecord,
   balancedText,
   readEvidence,
   sortProgress,
-} from '@/features/sessions/sessionLogic';
+} from '@/features/sessions/utils/sessionLogic';
 
 export type SummaryLine = { label: string; value: string };
 
@@ -24,8 +24,6 @@ export type PartSummary = {
   title: string;
   done: boolean;
   lines: SummaryLine[];
-  /** The student's written reflection, shown in full rather than as a line. */
-  reflection?: string;
 };
 
 function shorten(text: string, max = 48) {
@@ -43,7 +41,6 @@ export function summariseSession(
   const answers: Record<string, StepAnswer> = record?.answers ?? {};
   return content.modules.map((module) => {
     const lines: SummaryLine[] = [];
-    let reflection: string | undefined;
     let quizAnswered = 0;
     let quizRight = 0;
     let safetyFilled = 0;
@@ -102,8 +99,8 @@ export function summariseSession(
             if (answer === step.answer) quizRight += 1;
           }
           break;
+        // The reflection also goes into the student's journal, which stays private to them.
         case 'journal':
-          if (typeof answer === 'string' && answer.trim()) reflection = answer.trim();
           break;
         case 'triangle':
           if (Array.isArray(answer)) {
@@ -279,7 +276,6 @@ export function summariseSession(
       title: module.title,
       done: record?.done.includes(module.id) ?? false,
       lines,
-      reflection,
     };
   });
 }

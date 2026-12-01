@@ -6,21 +6,21 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import FeatureIcon, { Glyph } from '@/components/icons/FeatureIcon';
 import { ChevronRightIcon, PlusIcon, RefreshIcon } from '@/components/icons';
 import Screen from '@/components/ui/Screen';
-import { dayKey } from '@/features/activities/activities';
-import { usePlannedActivities } from '@/features/activities/activityStore';
-import { usePositiveLog } from '@/features/beliefs/positiveLogStore';
-import { useToolkit } from '@/features/coping/copingStore';
-import { daysAgoLabel, excerpt, groupByWeek } from '@/features/journal/journalLogic';
-import { JOURNAL_PROMPTS, promptIndexForDay } from '@/features/journal/journalPrompts';
+import { dayKey } from '@/features/activities/utils/activities';
+import { usePlannedActivities } from '@/features/activities/store/activityStore';
+import { usePositiveLog } from '@/features/beliefs/store/positiveLogStore';
+import { useToolkit } from '@/features/coping/store/copingStore';
+import { daysAgoLabel, excerpt, groupByWeek } from '@/features/journal/utils/journalLogic';
+import { JOURNAL_PROMPTS, promptIndexForDay } from '@/features/journal/constants/journalPrompts';
 import {
   JournalEntry,
   clearJournalDraft,
   getJournalDraft,
   useJournal,
-} from '@/features/journal/journalStore';
+} from '@/features/journal/store/journalStore';
 import MoodFace from '@/features/mood/components/MoodFace';
-import { trapCounts } from '@/features/thoughts/thoughtLog';
-import { useThoughtLog } from '@/features/thoughts/thoughtLogStore';
+import { trapCounts } from '@/features/thoughts/utils/thoughtLog';
+import { useThoughtLog } from '@/features/thoughts/store/thoughtLogStore';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 

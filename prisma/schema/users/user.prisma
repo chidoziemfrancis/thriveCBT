@@ -8,15 +8,35 @@ model User {
   createdAt       DateTime   @default(now()) @map("created_at")
   updatedAt       DateTime   @updatedAt @map("updated_at")
 
-  studentProfile    StudentProfile?
-  researcherProfile ResearcherProfile?
-  invitesSent       Invite[]           @relation("InvitesSent")
-  refreshTokens     RefreshToken[]
-  emailCodes        EmailCode[]
-  auditLogs         AuditLog[]
-  consents          Consent[]
-  assignment        Assignment?        @relation("StudentAssignment")
-  caseload          Assignment[]       @relation("ResearcherCaseload")
+  studentProfile     StudentProfile?
+  researcherProfile  ResearcherProfile?
+  invitesSent        Invite[]            @relation("InvitesSent")
+  refreshTokens      RefreshToken[]
+  emailCodes         EmailCode[]
+  auditLogs          AuditLog[]
+  consents           Consent[]
+  assignment         Assignment?         @relation("StudentAssignment")
+  caseload           Assignment[]        @relation("ResearcherCaseload")
+  phq9Results        Phq9Result[]
+  epqrResult         EpqrResult?
+  withdrawal         Withdrawal?
+  sessionProgress    SessionProgress[]
+  moodEntries        MoodEntry[]
+  journalEntries     JournalEntry[]
+  thoughtRecords     ThoughtRecord[]
+  positiveEntries    PositiveEntry[]
+  plannedActivities  PlannedActivity[]
+  toolkitItems       ToolkitItem[]
+  toolUses           ToolUse[]
+  stressEntries      StressEntry[]
+  crisisPlanProgress CrisisPlanProgress?
+  wellPlan           WellPlan?
+  emergencyContact   EmergencyContact?
+  alerts             Alert[]             @relation("StudentAlerts")
+  alertsToHandle     Alert[]             @relation("ResearcherAlerts")
+  homeworkTicks      HomeworkTick[]
+  researcherSettings ResearcherSettings?
+  alertEventsMade    AlertEvent[]        @relation("AlertEventsMade")
 
   @@index([role])
   @@map("users")

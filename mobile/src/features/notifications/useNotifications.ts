@@ -1,17 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { firstName } from '@/features/assignment/assign';
-import { getAssignment } from '@/features/assignment/assignmentStore';
-import { MOCK_RESEARCHERS } from '@/features/assignment/mockResearchers';
+import { firstName, getMyResearcher, getAssignment } from '@/features/assignment';
 import { useChat } from '@/features/chat/chatStore';
 import { checkInPhase } from '@/features/checkin/checkinLogic';
 import { getNextCheckIn } from '@/features/checkin/checkinStore';
 import { getConsent } from '@/features/consent/consentStore';
 import { currentStudyWeek } from '@/features/home/currentWeek';
-import { todaysMood } from '@/features/mood/moodStore';
-import { useSessionProgress } from '@/features/sessions/progressStore';
-import { SESSIONS } from '@/features/sessions/sessions';
+import { todaysMood } from '@/features/mood/store/moodStore';
+import { useSessionProgress } from '@/features/sessions/store/progressStore';
+import { SESSIONS } from '@/features/sessions/constants/sessions';
 import { readJson, writeJson } from '@/lib/storage';
 
 import { AppNotification, buildNotifications, unreadNotifications } from './buildNotifications';
@@ -49,7 +47,7 @@ export function useNotifications() {
 
   const { items, researcher } = useMemo(() => {
     const assignment = getAssignment();
-    const researcher = MOCK_RESEARCHERS.find((r) => r.id === assignment?.researcherId);
+    const researcher = getMyResearcher();
     const checkIn = getNextCheckIn(researcher?.id, now);
     const joinedAt = getConsent()?.agreedAt ?? assignment?.assignedAt;
     const week = currentStudyWeek(now);

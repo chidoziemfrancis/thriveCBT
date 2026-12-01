@@ -1,49 +1,64 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
-import { MAX_CASELOAD } from '@/features/assignment/assign';
-import { MOCK_RESEARCHERS } from '@/features/assignment/mockResearchers';
+import type { Researcher } from '@/features/researcher/types/researcher.types';
 import { useSessionStore } from '@/stores/session.store';
 
-import { mockCaseload } from './caseload';
 import { handledIds } from './alerts';
 import { withLoggedCalls } from './callLog';
 import { useCallLog } from './callLogStore';
 import { useAlertEvents } from './alertStore';
+import { useCaseload } from './hooks/useCaseload';
+import {
+  DEFAULT_SETTINGS,
+  useResearcherProfile,
+  useResearcherSettings,
+} from './hooks/useResearcherAccount';
 import { allCalls } from './schedule';
 import { useSchedule } from './scheduleStore';
-import { useResearcherSettings } from './settingsStore';
 
-function read(now = new Date()) {
-  // The researcher side still runs on mock data until B5: every researcher sees Grace's students.
-  const id = useSessionStore.getState().user?.role === 'student' ? null : 'r-grace';
-  const researcher = MOCK_RESEARCHERS.find((r) => r.id === id) ?? null;
-  // Only Grace has mock students; anyone else starts empty until the backend exists.
-  const caseload = id === 'r-grace' ? mockCaseload(now) : { students: [], calls: [] };
-  return { researcher, ...caseload, now };
-}
-
-/** Rebuilt on focus so "today" stays current. */
+/**
+ * Everything the researcher screens show: their own profile and settings and their real students
+ * from the server, plus calls booked and alerts handled on this phone until those move to the
+ * server (B5.4, B5.5). "Now" is refreshed on focus so "today" stays current.
+ */
 export function useResearcher() {
-  const [state, setState] = useState(() => read());
-  useFocusEffect(useCallback(() => setState(read()), []));
+  const [now, setNow] = useState(() => new Date());
+  useFocusEffect(useCallback(() => setNow(new Date()), []));
+  const userId = useSessionStore((s) => s.user?.id);
+  const profile = useResearcherProfile();
+  const settings = useResearcherSettings().data ?? DEFAULT_SETTINGS;
+  const caseload = useCaseload();
   const { bookings, cancelled } = useSchedule();
   const alertEvents = useAlertEvents();
-  const settings = useResearcherSettings();
   const callLog = useCallLog();
   const records = Object.values(callLog);
-  const researcher = state.researcher && {
-    ...state.researcher,
-    name: settings.name ?? state.researcher.name,
-    bio: settings.bio ?? state.researcher.bio,
-    capacity: Math.min(MAX_CASELOAD, settings.capacity ?? state.researcher.capacity),
-    accepting: settings.accepting ?? state.researcher.accepting,
-  };
+
+  const researcher: Researcher | null =
+    profile.data && userId
+      ? {
+          id: userId,
+          name: profile.data.name,
+          title: profile.data.title ?? '',
+          bio: profile.data.bio ?? '',
+          inviteCode: profile.data.inviteCode,
+          accepting: profile.data.accepting,
+          capacity: profile.data.capacity,
+          studentCount: caseload.students.length,
+        }
+      : null;
+
   return {
-    ...state,
     researcher,
     settings,
-    students: state.students.map((s) => ({
+    now,
+    isLoading: profile.isLoading || caseload.isLoading,
+    error: profile.error ?? caseload.error,
+    refetch: () => {
+      void profile.refetch();
+      caseload.refetch();
+    },
+    students: caseload.students.map((s) => ({
       ...s,
       pastCalls: withLoggedCalls(
         s.pastCalls,
@@ -51,7 +66,7 @@ export function useResearcher() {
       ),
     })),
     // A call with a note has happened, so it leaves the upcoming list.
-    calls: allCalls(state.calls, bookings, cancelled).filter((c) => !callLog[c.id]),
+    calls: allCalls([], bookings, cancelled).filter((c) => !callLog[c.id]),
     alertEvents,
     handled: handledIds(alertEvents),
   };

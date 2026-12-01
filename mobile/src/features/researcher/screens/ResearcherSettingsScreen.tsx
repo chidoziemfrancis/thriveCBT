@@ -1,22 +1,23 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
-import { MAX_CASELOAD } from '@/features/assignment/assign';
-import ResearcherPhoto from '@/features/assignment/components/ResearcherPhoto';
+import { ResearcherPhoto } from '@/features/assignment';
 import { signOut } from '@/features/auth/signOut';
 import SettingsRow, { SettingsGroup } from '@/features/profile/components/SettingsRow';
 import { hoursSummary } from '@/features/researcher/schedule';
-import { setNotify, updateSettings } from '@/features/researcher/settingsStore';
+import {
+  useSaveResearcherSettings,
+  useUpdateResearcherProfile,
+} from '@/features/researcher/hooks/useResearcherAccount';
 import { useResearcher } from '@/features/researcher/useResearcher';
-import { haptics } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/theme';
-
-const MIN_CAPACITY = 1;
+import { colors, fonts } from '@/theme';
 
 export default function ResearcherSettingsScreen() {
   const { researcher, students, settings } = useResearcher();
+  const updateProfile = useUpdateResearcherProfile();
+  const saveSettings = useSaveResearcherSettings();
 
   if (!researcher) {
     return (
@@ -24,16 +25,6 @@ export default function ResearcherSettingsScreen() {
         <BackButton />
       </Screen>
     );
-  }
-
-  // Never below the students already assigned.
-  const lowest = Math.max(MIN_CAPACITY, students.length);
-
-  function changeCapacity(by: number) {
-    const next = Math.min(MAX_CASELOAD, Math.max(lowest, researcher!.capacity + by));
-    if (next === researcher!.capacity) return;
-    haptics.tick();
-    updateSettings({ capacity: next });
   }
 
   function confirmLogOut() {
@@ -90,35 +81,13 @@ export default function ResearcherSettingsScreen() {
             value={hoursSummary(settings.hours)}
             onPress={() => router.push('/researcher/availability')}
           />
-          <View style={styles.stepperRow}>
-            <View style={styles.stepperText}>
-              <Text style={styles.stepperLabel}>Caseload limit</Text>
-              <Text style={styles.stepperDetail}>{students.length} students now</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Lower the limit"
-              accessibilityState={{ disabled: researcher.capacity <= lowest }}
-              disabled={researcher.capacity <= lowest}
-              onPress={() => changeCapacity(-1)}
-              style={[styles.step, researcher.capacity <= lowest && styles.stepOff]}
-            >
-              <Text style={styles.stepText}>−</Text>
-            </Pressable>
-            <Text style={styles.capacity} accessibilityLabel={`Limit ${researcher.capacity}`}>
-              {researcher.capacity}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Raise the limit"
-              accessibilityState={{ disabled: researcher.capacity >= MAX_CASELOAD }}
-              disabled={researcher.capacity >= MAX_CASELOAD}
-              onPress={() => changeCapacity(1)}
-              style={[styles.step, researcher.capacity >= MAX_CASELOAD && styles.stepOff]}
-            >
-              <Text style={styles.stepText}>+</Text>
-            </Pressable>
-          </View>
+          <SettingsRow
+            kind="static"
+            icon="people"
+            label="Caseload limit"
+            detail={`${students.length} students now · set by the study team`}
+            value={String(researcher.capacity)}
+          />
           <SettingsRow
             kind="toggle"
             icon="checkCircle"
@@ -129,7 +98,7 @@ export default function ResearcherSettingsScreen() {
                 : 'You won’t be matched with new students'
             }
             on={researcher.accepting}
-            onChange={(on) => updateSettings({ accepting: on })}
+            onChange={(on) => updateProfile.mutate({ accepting: on })}
           />
           <SettingsRow
             icon="userPlus"
@@ -145,7 +114,9 @@ export default function ResearcherSettingsScreen() {
             icon="chat"
             label="New messages"
             on={settings.notify.messages}
-            onChange={(on) => setNotify('messages', on)}
+            onChange={(on) =>
+              saveSettings.mutate({ ...settings, notify: { ...settings.notify, messages: on } })
+            }
           />
           <SettingsRow
             kind="static"
@@ -159,7 +130,9 @@ export default function ResearcherSettingsScreen() {
             icon="video"
             label="Call reminders"
             on={settings.notify.calls}
-            onChange={(on) => setNotify('calls', on)}
+            onChange={(on) =>
+              saveSettings.mutate({ ...settings, notify: { ...settings.notify, calls: on } })
+            }
           />
         </SettingsGroup>
 
@@ -189,33 +162,4 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.heavy, fontSize: 22, color: colors.ink },
   title: { fontFamily: fonts.medium, fontSize: 14, color: colors.inkMuted },
   list: { marginTop: 18 },
-  stepperRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 54,
-    paddingVertical: 10,
-  },
-  stepperText: { flex: 1, gap: 2, marginLeft: 37 },
-  stepperLabel: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
-  stepperDetail: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkMuted },
-  step: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepOff: { opacity: 0.35 },
-  stepText: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
-  capacity: {
-    width: 32,
-    textAlign: 'center',
-    fontFamily: fonts.heavy,
-    fontSize: 17,
-    color: colors.ink,
-  },
 });

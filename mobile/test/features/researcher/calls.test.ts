@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { callCounts, mockCaseload } from '@/features/researcher/caseload';
+import { callCounts } from '@/features/researcher/caseload';
+import { mockCaseload } from './fixtures/mockCaseload';
 
 const now = new Date(2026, 10, 3, 13, 0);
 

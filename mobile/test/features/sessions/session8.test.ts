@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-import { countIn, practiceDays, type PracticeData } from '@/features/homework/homework';
+import { countIn, practiceDays, type PracticeData } from '@/features/homework/utils/homework';
 import { summariseSession } from '@/features/researcher/sessionSummary';
 import { sessionContent } from '@/features/sessions/content';
 import { SESSION_8 } from '@/features/sessions/content/session8';
-import { isStepReady } from '@/features/sessions/sessionLogic';
+import { isStepReady } from '@/features/sessions/utils/sessionLogic';
 import {
   journeyLines,
   readGoal,
   wellPlanFrom,
   writeGoal,
   type JourneyData,
-} from '@/features/wellbeing/wellbeing';
+} from '@/features/wellbeing/utils/wellbeing';
 
 const mockMemory = new Map<string, unknown>();
 jest.mock('@/lib/storage', () => ({
@@ -122,8 +122,8 @@ describe('the staying-well plan', () => {
   });
 
   it('keeps ticked goal steps when the plan is saved again', () => {
-    const store = load<typeof import('@/features/wellbeing/wellPlanStore')>(
-      '@/features/wellbeing/wellPlanStore'
+    const store = load<typeof import('@/features/wellbeing/store/wellPlanStore')>(
+      '@/features/wellbeing/store/wellPlanStore'
     );
     store.saveWellPlan({ goal });
     store.toggleGoalStep(0);
@@ -178,8 +178,8 @@ describe('homework tracker', () => {
   });
 
   it('toggles a hand tick', () => {
-    const store = load<typeof import('@/features/homework/homeworkStore')>(
-      '@/features/homework/homeworkStore'
+    const store = load<typeof import('@/features/homework/store/homeworkStore')>(
+      '@/features/homework/store/homeworkStore'
     );
     store.toggleTick(8, '2026-11-18');
     expect(store.getHomeworkTicks()[8]).toEqual(['2026-11-18']);

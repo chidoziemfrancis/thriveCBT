@@ -1,14 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { usePlannedActivities } from '@/features/activities/activityStore';
-import { usePositiveLog } from '@/features/beliefs/positiveLogStore';
-import { useStressLog, useToolkit } from '@/features/coping/copingStore';
-import { getMoodLog } from '@/features/mood/moodStore';
+import { usePlannedActivities } from '@/features/activities/store/activityStore';
+import { usePositiveLog } from '@/features/beliefs/store/positiveLogStore';
+import { useStressLog, useToolkit } from '@/features/coping/store/copingStore';
+import { getMoodLog } from '@/features/mood/store/moodStore';
 import type { JourneyStep } from '@/features/sessions/content/types';
-import { useSessionProgress } from '@/features/sessions/progressStore';
-import { useThoughtLog } from '@/features/thoughts/thoughtLogStore';
-import { journeyLines } from '@/features/wellbeing/wellbeing';
+import { useSessionProgress } from '@/features/sessions/store/progressStore';
+import { useThoughtLog } from '@/features/thoughts/store/thoughtLogStore';
+import { journeyLines } from '@/features/wellbeing/utils/wellbeing';
 import { colors, fonts } from '@/theme';
 
 import { stepText } from './stepText';

@@ -172,34 +172,131 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Invite code always goes to that researcher; otherwise random among researchers with space (10 each), fewest first
 - [x] Email the researcher when a student joins with their code
 
+### B3.2 PHQ-9 and alerts · `feat/phq9-alerts`
+
+- [x] Phq9Result and Alert models; `@nestjs/event-emitter` for module events
+- [x] `GET` and `POST /v1/me/phq9`: scored on the server, band and `needsSupport` returned; final needs the baseline; sending again returns the saved result
+- [x] Alerts: question 9 (urgent), final rise of 5+ (urgent), severe score; saved in the same request, never lost silently
+- [x] Urgent alerts emailed to the researcher, or to the study lead when the student isn't matched; waiting alerts move to the researcher on matching
+- [ ] Final PHQ-9 only after Session 8 (needs sessions, B4)
+
+### B3.3 EPQ-R and the agreed emails · `feat/epqr`
+
+- [x] EpqrResult model; `GET` and `POST /v1/me/epqr`, scored on the server; the student never gets the scale scores
+- [x] Yes to question 76 raises an urgent alert in the same request; sending again returns the first result
+- [x] Emails agreed from the notifications table: password changed (student), matched at random (researcher), every researcher full (study lead)
+
+### B3.4 Study entry rules · `feat/study-entry`
+
+- [x] Withdrawal model and `POST /v1/me/withdraw`: typed confirmation, closes the account and signs out everywhere in one step, emails the researcher without the reason; sending again returns the first date
+- [x] Withdrawn accounts can't log in or refresh (`AUTH_ACCOUNT_WITHDRAWN`)
+- [x] `CONSENT_REQUIRED` and `STUDY_WITHDRAWN` on study data routes, checked on each call (`@StudyData()`)
+- [x] Study week counts from the first consent; profile gains `startedAt`
+- [x] Onboarding status gains `phq9`, `epqr` and `assignment`
+
 ### Still to do in B3
 
-- [ ] Models: Phq9Result, EpqrResult, Withdrawal, Alert (Consent done in B2.5b, Assignment in B3.1)
-- [ ] `assessments` (`phq9/`, `epqr/`), `withdrawal`, `alerts` modules; `CONSENT_REQUIRED` on data routes
-- [ ] Onboarding status gains `phq9`, `epqr` and `assignment`
-- [ ] `src/events/`: PHQ-9 and EPQ-R submitted
-- [ ] Alerts on the server: question 9, EPQ-R 76, final rise of 5+, severe score
-- [ ] Study week counts from the consent date, as the app does (B2.5 uses the sign-up date until consent exists)
-- [ ] App: consent, both PHQ-9s, EPQ-R, assignment, withdrawal switched over
+### B3.5 App switch-over · `feat/app-study-entry`
+
+- [x] Both PHQ-9s, the EPQ-R, matching, the invite code check and withdrawal call the backend; their phone copies are written only from the server's answers and the student-side mock researchers are gone
+- [x] Safety answers are sent as soon as the last screen opens, so alerts don't depend on tapping Continue
+- [x] `CONSENT_REQUIRED`, `STUDY_WITHDRAWN` and `AUTH_ACCOUNT_WITHDRAWN` handled once for the whole app
+- [x] Sign-in on a new phone pulls the PHQ-9 scores and the researcher, and resumes at `phq9`, `epqr` or `assignment`
+- [x] Fix: the withdraw `reason` is described properly in the API docs
 
 ## B4 Sessions and student tools · `feat/student-sync`
 
-- [ ] `src/shared/sync/` helpers
-- [ ] Models: SessionProgress, SessionAnswer, MoodEntry, JournalEntry, ThoughtRecord, PlannedActivity, ToolkitItem, ToolUse, StressEntry, PositiveEntry, WellPlan, HomeworkTick
-- [ ] Modules: `sessions`, `mood`, `journal`, `thoughts`, `activities`, `coping` (`toolkit/`, `stress-log/`), `beliefs`, `wellbeing`, `homework`
-- [ ] Journal text encrypted
-- [ ] App: `mobile/src/lib/sync/` engine
-- [ ] App: each store switched over
+### B4.1 Sync foundation and sessions · `feat/sessions-sync`
+
+- [x] `src/shared/sync/`: `since` and list schemas, newest-change-wins check (`SYNC_STALE_UPDATE` with the saved item)
+- [x] SessionProgress model; `GET /v1/me/sessions?since=` and `PUT /v1/me/sessions/:sessionId`
+- [x] Final PHQ-9 only after Session 8 is finished (`PHQ9_FINAL_NOT_OPEN`)
+- [x] App: `src/lib/sync/` engine (offline queue, retries with growing gaps, pulls with `since`, one student's data per phone)
+- [x] App: session progress synced; progress saved before sync is uploaded once
+- [x] App: home counts the study week from the server's `startedAt`
+
+### B4.2a Mood · `feat/mood-sync`
+
+- [x] Shared item rules: phone ids, another student's id is not found, deleted items keep a marker and stay deleted
+- [x] MoodEntry model; `GET /v1/me/moods?since=`, `PUT` and `DELETE /v1/me/moods/:id`
+- [x] App: moods synced, with ids given to moods saved before sync; deletions from other phones applied
+
+### B4.2b Journal · `feat/journal-sync`
+
+- [x] JournalEntry model; `GET /v1/me/journal?since=`, `PUT` and `DELETE /v1/me/journal/:id`
+- [x] Journal text encrypted on the server; a test checks it's never stored readable; deleting erases it
+- [x] App: journal synced, deletes included; entries from before sync get a UUID
+
+### B4.3a Thought records and positive log · `feat/thoughts-positive-sync`
+
+- [x] ThoughtRecord and PositiveEntry models; `GET ?since=`, `PUT` and `DELETE` for `/v1/me/thought-records` and `/v1/me/positive-entries`
+- [x] The student's own words in both are encrypted on the server, like the journal
+- [x] App: thought log and positive log synced; old ids get a UUID; shared item helpers in `src/lib/sync/items.ts` used by mood and journal too
+
+### B4.3b Planned activities · `feat/activities-sync`
+
+- [x] PlannedActivity model; `GET /v1/me/planned-activities?since=`, `PUT` and `DELETE /v1/me/planned-activities/:id`
+- [x] A removed plan comes back when the same plan is made again
+- [x] App: My week synced (plans keep one id per day, slot and activity, so the same plan never doubles up); old plans get that id too
+
+### B4.4a Coping · `feat/coping-sync`
+
+- [x] ToolkitItem, ToolUse, StressEntry and CrisisPlanProgress models; `toolkit`, `tool-uses` and `stress-entries` sync routes; `PUT /v1/me/crisis-plan-progress`
+- [x] Stress entries encrypt what happened and what helped; the crisis plan never leaves the phone
+- [x] Fix: synced items are keyed by student and id, so content-based ids (plans, toolkit cards) never clash between students
+- [x] App: toolkit, tool uses, stress log and crisis-plan progress synced; the crisis plan itself stays on the phone and only its count is sent
+
+### B4.4b-1 Staying-well plan and emergency contact · `feat/wellplan-contact`
+
+- [x] WellPlan and EmergencyContact models; `GET ?since=` and `PUT /v1/me/well-plan`; `GET ?since=`, `PUT` and `DELETE /v1/me/emergency-contact`
+- [x] Both stored encrypted; a removed contact is erased and can be added again
+- [x] App: staying-well plan and emergency contact synced as single records
+
+### B4.4b-2 Homework ticks · `feat/homework-ticks`
+
+- [x] HomeworkTick model; `GET /v1/me/homework-ticks?since=`, `PUT` and `DELETE /v1/me/homework-ticks/:id`
+- [x] App: homework ticks synced; old ticks are uploaded once
 
 ## B5 Researcher side · `feat/researcher-api`
 
-- [ ] Models: AlertEvent, CheckIn, CallNote, CallFeedback, Availability, EmergencyContact, ResearcherSettings
-- [ ] Modules: `caseload`, `alerts` (`alerts/`, `alert-events/`), `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`), `audit`
-- [ ] Emergency contact views written to the audit log
+### B5.1 Profile, settings and student list · `feat/researcher-caseload`
+
+- [x] ResearcherSettings model; `GET` and `PATCH /v1/researcher/profile`, `GET` and `PUT /v1/researcher/settings`
+- [x] `GET /v1/researcher/students`: the researcher's own students with week, last activity, this week's moods, alerts and sessions done
+- [x] App: researcher profile, invite code, working hours and notification switches come from the server; the caseload limit is read-only (set by the study team)
+
+### B5.2 Student details · `feat/researcher-student-api`
+
+- [x] `GET /v1/researcher/students/:id` and its `phq9`, `epqr`, `moods`, `sessions`, `thought-records`, `activities`, `coping`, `positive-entries` and `well-plan`, read-only and only for the researcher's own students
+- [x] No journal route: the journal stays private (decided 2026-12-01)
+- [x] App: the student list, a student's details and the home and alerts screens show the researcher's real students; the demo students are now only test fixtures
+- [x] App: the researcher-side journal screens are removed, and session reflections (which also go into the journal) are hidden
+
+### B5.3 Emergency contact, with a record · `feat/emergency-contact-view`
+
+- [x] Shared `audit` module: an append-only record callers write before acting
+- [x] `GET /v1/researcher/students/:id/emergency-contact`; every look is written to the audit log first, and nothing is shown if it can't be
+- [x] App: on an urgent alert the researcher can open the emergency contact; it's only fetched after they confirm, never in advance, and never cached
+
+### B5.4 Alerts · `feat/researcher-alerts-api`
+
+- [x] AlertEvent model; `GET /v1/researcher/alerts?status=`, `GET /v1/researcher/alerts/:id`, `POST /v1/researcher/alerts/:id/events`
+- [x] Notes encrypted; a handled alert is closed; escalating emails the study leads without details
+- [x] The student list's `openAlerts` leaves out handled alerts
+- [x] Inactivity check (5 quiet days, one gentle alert per quiet spell); scheduled daily with the B6 jobs
+- [x] Fix: a user has one ResearcherSettings, not a list
+- [ ] App: alerts and their handling come from the server (waiting for the go-ahead)
+
+### Still to do in B5
+
+- [ ] Models: CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
+- [ ] Modules: `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
 
 ## B6 Live features · `feat/live`
+
+- [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
 
 - [ ] Models: Message, PushToken, NotificationPreference
 - [ ] `chat` module with WebSocket gateway; risk words flagged on the server

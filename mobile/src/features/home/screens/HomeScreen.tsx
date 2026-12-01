@@ -3,9 +3,8 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { getFinalPhq9 } from '@/features/assessment/scoreHistory';
-import { getAssignment } from '@/features/assignment/assignmentStore';
-import { MOCK_RESEARCHERS } from '@/features/assignment/mockResearchers';
+import { getFinalPhq9 } from '@/features/assessment';
+import { getMyResearcher } from '@/features/assignment';
 import EndOfStudyCard from '@/features/endOfStudy/components/EndOfStudyCard';
 import { programmeFinished } from '@/features/endOfStudy/endOfStudy';
 import CheckInCard from '@/features/home/components/CheckInCard';
@@ -15,13 +14,13 @@ import HomeHero from '@/features/home/components/HomeHero';
 import WeekTiles from '@/features/home/components/WeekTiles';
 import HomeworkCard from '@/features/homework/components/HomeworkCard';
 import { currentStudyWeek } from '@/features/home/currentWeek';
-import { JOURNAL_PROMPTS, promptIndexForDay } from '@/features/journal/journalPrompts';
-import { logMood, setTodaysMoodNote, todaysMood } from '@/features/mood/moodStore';
+import { JOURNAL_PROMPTS, promptIndexForDay } from '@/features/journal/constants/journalPrompts';
+import { logMood, setTodaysMoodNote, todaysMood } from '@/features/mood/store/moodStore';
 import { getOnboardingData } from '@/features/onboarding/onboardingStore';
 import { sessionContent } from '@/features/sessions/content';
-import { useSessionProgress } from '@/features/sessions/progressStore';
-import { modulesDone } from '@/features/sessions/sessionLogic';
-import { SESSIONS } from '@/features/sessions/sessions';
+import { useSessionProgress } from '@/features/sessions/store/progressStore';
+import { modulesDone } from '@/features/sessions/utils/sessionLogic';
+import { SESSIONS } from '@/features/sessions/constants/sessions';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
 
@@ -29,11 +28,10 @@ const GUTTER = 24;
 const stagger = (index: number) => FadeInDown.delay(70 * index).duration(380);
 
 function readBasics() {
-  const assignment = getAssignment();
   return {
     name: getOnboardingData().name,
     week: currentStudyWeek(),
-    researcher: MOCK_RESEARCHERS.find((r) => r.id === assignment?.researcherId),
+    researcher: getMyResearcher(),
     finalTaken: Boolean(getFinalPhq9()),
   };
 }

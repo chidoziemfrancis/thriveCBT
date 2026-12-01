@@ -8,7 +8,8 @@ import {
   PHQ9_QUESTIONS,
   SUICIDAL_IDEATION_INDEX,
   severityBand,
-} from '@/features/assessment/phq9';
+} from '@/features/assessment';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -29,9 +30,11 @@ function longDate(iso: string) {
  */
 export default function Phq9AnswersScreen() {
   const { id, which } = useLocalSearchParams<{ id: string; which?: 'final' }>();
-  const { students } = useResearcher();
+  const { students, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
   const taken = which === 'final' ? student?.phq9Final : student?.phq9;
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student || !taken) {
     return (

@@ -5,9 +5,10 @@ import { CheckIcon } from '@/components/icons';
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
 import { summariseSession } from '@/features/researcher/sessionSummary';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { sessionContent } from '@/features/sessions/content';
-import { SESSIONS } from '@/features/sessions/sessions';
+import { SESSIONS } from '@/features/sessions/constants/sessions';
 import { colors, fonts, radius, type } from '@/theme';
 
 function longDate(iso: string) {
@@ -21,10 +22,12 @@ function longDate(iso: string) {
 /** What one student did in one session, part by part, like a submitted assignment. */
 export default function StudentSessionScreen() {
   const { id, session: sessionParam } = useLocalSearchParams<{ id: string; session: string }>();
-  const { students } = useResearcher();
+  const { students, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
   const sessionId = Number(sessionParam);
   const session = SESSIONS.find((s) => s.id === sessionId);
+
+  if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
 
   if (!student || !session) {
     return (
@@ -84,13 +87,7 @@ export default function StudentSessionScreen() {
               </View>
             ))}
 
-            {part.reflection && (
-              <View style={styles.quote}>
-                <Text style={styles.quoteText}>“{part.reflection}”</Text>
-              </View>
-            )}
-
-            {part.done && part.lines.length === 0 && !part.reflection && (
+            {part.done && part.lines.length === 0 && (
               <Text style={styles.empty}>Read through, nothing to answer.</Text>
             )}
           </View>
@@ -141,11 +138,5 @@ const styles = StyleSheet.create({
   line: { gap: 2 },
   lineLabel: { fontFamily: fonts.medium, fontSize: 13, color: colors.inkMuted },
   lineValue: { fontFamily: fonts.bold, fontSize: 15, lineHeight: 21, color: colors.ink },
-  quote: {
-    paddingLeft: 12,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
-  },
-  quoteText: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 23, color: colors.ink },
   empty: { fontFamily: fonts.medium, fontSize: 13, color: colors.inkFaint },
 });

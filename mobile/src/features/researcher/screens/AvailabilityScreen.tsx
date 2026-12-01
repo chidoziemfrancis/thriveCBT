@@ -4,7 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import BackButton from '@/components/ui/BackButton';
 import Screen from '@/components/ui/Screen';
 import { CALL_MINUTES, timeLabel } from '@/features/researcher/schedule';
-import { setDayHours } from '@/features/researcher/settingsStore';
+import {
+  useSaveResearcherSettings,
+  withDayHours,
+} from '@/features/researcher/hooks/useResearcherAccount';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -26,6 +29,9 @@ type Editing = { day: number; edge: 'start' | 'end' } | null;
 
 export default function AvailabilityScreen() {
   const { settings } = useResearcher();
+  const save = useSaveResearcherSettings();
+  const setDayHours = (day: number, patch: Parameters<typeof withDayHours>[2]) =>
+    save.mutate(withDayHours(settings, day, patch));
   const [editing, setEditing] = useState<Editing>(null);
 
   return (

@@ -32,7 +32,8 @@ src/
 │   ├── session.ts           startSession, endSession, restoreSession, refreshTokens
 │   ├── secure-storage.ts    the refresh token (expo-secure-store only)
 │   ├── zustand-storage.ts   kv-store adapter for persisted Zustand stores
-│   └── storage.ts           kv-store helpers (existing)
+│   ├── storage.ts           kv-store helpers (existing)
+│   └── sync/                the offline sync engine: queue.ts (waiting changes), engine.ts (send, pull, retry)
 ├── stores/
 │   └── session.store.ts     Zustand: signed in or out, the user, the access token (memory)
 ├── features/<feature>/
@@ -48,7 +49,7 @@ src/
 │   ├── <action>.ts          a feature-wide action used by several screens, e.g. signOut.ts
 │   └── index.ts             what other features may import
 ├── components/ui/  components/shared/   building blocks used across features
-├── hooks/                   hooks used across features
+├── hooks/                   hooks used across features, e.g. useStudentSync
 └── types/
     ├── api.ts               generated; never edited by hand
     └── api-helpers.ts       ResponseOf<path, method>, BodyOf<path, method>
@@ -77,8 +78,11 @@ Every feature uses this layout. Loose files at the feature's root are only `inde
 12. **Zustand stores stay small and phone-only.** Persist with `kvStorage`, never secrets.
 13. **Never log request or response bodies, tokens, codes or passwords.**
 14. **Moving off mock data happens feature by feature**: when a feature switches to the API, its mock code is deleted in the same change.
-15. **Phone copies, for now.** Many screens still read the student's name, consent and settings from the older phone stores (`onboardingStore`, `consentStore`, `lib/preferences`), which also keeps the app working offline. Those copies are only ever written from server responses: after a successful save, and after login or app open (`pullStudentToPhone`). Moving a screen to `useProfile()` and friends removes its need for the copy. These phone stores are imported directly until their feature moves; everything else goes through a feature's `index.ts`.
-16. **Resuming onboarding:** after login, and when a logged-in student without a PIN opens the app, `resumeRoute()` asks `GET /me/onboarding` for the next step and opens that screen. Offline, the app carries on as it was.
+15. **Phone copies, for now.** Many screens still read the student's name, consent, settings, PHQ-9 scores and researcher from the older phone stores (`onboardingStore`, `consentStore`, `lib/preferences`, the assessment `scoreHistory`, the assignment store), which also keeps the app working offline. Those copies are only ever written from server responses: after a successful save, and after login or app open (`pullStudentToPhone`). Moving a screen to `useProfile()` and friends removes its need for the copy. These phone stores are imported directly until their feature moves; everything else goes through a feature's `index.ts`.
+16. **Resuming onboarding:** after login, and when a logged-in student without a PIN opens the app, `resumeRoute()` asks `GET /me/onboarding` for the next step and opens that screen, through the PHQ-9, EPQ-R and matching. Offline, the app carries on as it was.
+17. **Errors that mean the same everywhere** are handled once, in `useSessionWatch`, for every query and mutation: `STUDY_WITHDRAWN` and `AUTH_ACCOUNT_WITHDRAWN` sign the student out and open the withdrawn screen; `CONSENT_REQUIRED` opens the study information. Screens only handle their own errors.
+18. **Safety answers are saved the moment the last screen opens**, not when the student taps Continue: the PHQ-9 results and the EPQ-R done screen send the answers straight away, so an alert reaches the researcher even if the app is closed on the support screen. The support screen shows at once from the phone's answers; Continue waits for the save and offers Try again if it failed. Sending again is safe because the server keeps the first result.
+19. **Synced student data** (sessions, moods, the journal, thought log, positive log, My week, the toolkit, stress log, staying-well plan, emergency contact and homework ticks) never goes through TanStack Query. The feature's phone store saves first, so it works offline, then calls `queueChange()` with the whole item and the time of the change; the engine sends waiting changes oldest first, retries with growing gaps (5 seconds up to 5 minutes), and pulls with the last `serverTime`. Each kind registers itself with `registerSyncKind()` (`applyServerItems`, `uploadLocal` for data saved before sync, `clearLocal`), and `src/hooks/useStudentSync.ts` imports the feature so it's registered. Sync runs on sign-in, when the app comes back to the front, and whenever a change is waiting. If a different student signs in on the phone, the previous student's waiting changes and copies are cleared first. Items made on the phone get their id there (`Crypto.randomUUID()`), and a pulled item with `deletedAt` is removed from the phone. List kinds use the helpers in `src/lib/sync/items.ts` (`withUuids`, `mergeServerItems`, `notOnServer`) so they all merge the same way. Items whose id comes from what they are (a plan, a toolkit card) use `contentUuid()`. Phone-only student data registers with `onStudentChange()` so it's cleared when a different student signs in.
 
 ## Running against the backend
 
