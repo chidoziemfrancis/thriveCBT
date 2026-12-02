@@ -311,7 +311,7 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Researcher: inbox of their own students (flagged, then unread, then newest), a conversation, reply, mark read, follow-up mark
 - [x] Risk words checked on the server: the message is saved and flagged, and the researcher gets an urgent alert (never blocked)
 - [x] Sending the same id twice never makes a second copy
-- [ ] App: chat on both sides from the server, checked every few seconds while open (waiting for the go-ahead)
+- [x] App: chat on both sides from the server, checked every 5 seconds while open (live in B6.3); the fake replies and phone-only researcher chat are gone
 
 ### Still to do in B6
 
