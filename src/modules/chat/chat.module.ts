@@ -15,5 +15,6 @@ import { MyMessagesService } from './services/my-messages.service.js';
     MyMessagesService,
     ConversationsService,
   ],
+  exports: [MessagesRepository],
 })
 export class ChatModule {}

@@ -20,6 +20,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { BeliefsModule } from './modules/beliefs/beliefs.module.js';
 import { HomeworkModule } from './modules/homework/homework.module.js';
 import { JournalModule } from './modules/journal/journal.module.js';
+import { LiveModule } from './modules/live/live.module.js';
 import { MoodModule } from './modules/mood/mood.module.js';
 import { ResearcherModule } from './modules/researcher/researcher.module.js';
 import { SessionsModule } from './modules/sessions/sessions.module.js';
@@ -77,6 +78,7 @@ const ACCESS_TOKEN_TTL = '15m';
     ResearcherModule,
     CheckInsModule,
     ChatModule,
+    LiveModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
