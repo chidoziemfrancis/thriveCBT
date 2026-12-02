@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react';
 import AnimatedSplash, { SplashRevealedProvider } from '@/components/splash/AnimatedSplash';
 import { useRelockOnResume } from '@/features/auth/hooks/useRelockOnResume';
 import { useSessionWatch } from '@/features/auth/hooks/useSessionWatch';
+import { useLiveConnection } from '@/hooks/useLiveConnection';
 import { useStudentSync } from '@/hooks/useStudentSync';
 import AppProvider from '@/providers/AppProvider';
 import { colors } from '@/theme';
@@ -31,6 +32,7 @@ export default function RootLayout() {
   useRelockOnResume();
   useSessionWatch();
   useStudentSync();
+  useLiveConnection();
 
   // A font that fails to load falls back to the system font rather than holding the
   // native splash on screen forever.
