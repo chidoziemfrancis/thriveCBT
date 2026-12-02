@@ -1,4 +1,3 @@
-import type { Message } from '@/features/chat/chatLogic';
 import type { Assignment } from '@/features/assignment';
 import type { MoodEntry } from '@/features/mood/utils/moodLog';
 import type { SessionRecord } from '@/features/sessions/utils/sessionLogic';
@@ -29,8 +28,6 @@ export type CaseloadStudent = {
   sessions: Record<number, SessionRecord>;
   /** Weekly check-ins that have already happened, newest first. */
   pastCalls: PastCall[];
-  /** The chat with their researcher, oldest first. */
-  messages: Message[];
 };
 
 /**

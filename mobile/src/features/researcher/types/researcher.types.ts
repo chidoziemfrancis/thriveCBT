@@ -32,6 +32,8 @@ export type ServerAlertDetail = ResponseOf<'/v1/researcher/alerts/{id}', 'get'>;
 export type ServerAlertEvent = ServerAlertDetail['events'][number];
 export type AlertEventBody = BodyOf<'/v1/researcher/alerts/{id}/events', 'post'>;
 
+export type Conversation = ResponseOf<'/v1/researcher/conversations', 'get'>['items'][number];
+
 export type ServerCheckIn = ResponseOf<'/v1/researcher/check-ins', 'get'>['items'][number];
 export type BookCheckInBody = BodyOf<'/v1/researcher/check-ins', 'post'>;
 export type BookingResult = ResponseOf<'/v1/researcher/check-ins', 'post', 201>;

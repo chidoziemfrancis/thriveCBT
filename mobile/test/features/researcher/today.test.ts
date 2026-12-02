@@ -22,7 +22,6 @@ function student(patch: Partial<CaseloadStudent> = {}): CaseloadStudent {
     moods: [],
     sessions: {},
     pastCalls: [],
-    messages: [],
     ...patch,
   };
 }

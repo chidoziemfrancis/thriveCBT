@@ -17,7 +17,6 @@ function student(id: string): CaseloadStudent {
     moods: [],
     sessions: {},
     pastCalls: [],
-    messages: [],
   };
 }
 

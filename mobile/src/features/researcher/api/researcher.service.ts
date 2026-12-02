@@ -1,5 +1,6 @@
 import { api } from '@/lib/axios';
 
+import type { MessagePage, SendMessageBody, ServerMessage } from '@/features/chat/types/chat.types';
 import { toApiError } from '@/lib/api-error';
 
 import type {
@@ -8,6 +9,7 @@ import type {
   BookingResult,
   CallNoteBody,
   CaseloadItem,
+  Conversation,
   MoveCheckInBody,
   ResearcherProfile,
   ResearcherProfileUpdate,
@@ -34,10 +36,15 @@ export const researcherKeys = {
   alerts: () => [...researcherKeys.all, 'alerts'] as const,
   alert: (id: string) => [...researcherKeys.alerts(), id] as const,
   checkIns: () => [...researcherKeys.all, 'check-ins'] as const,
+  conversations: () => [...researcherKeys.all, 'conversations'] as const,
+  thread: (studentId: string) => [...researcherKeys.all, 'chat', studentId] as const,
 };
 
 const checkIn = (id: string, part = '') =>
   `/researcher/check-ins/${encodeURIComponent(id)}${part ? `/${part}` : ''}`;
+
+const conversation = (id: string, part: string) =>
+  `/researcher/conversations/${encodeURIComponent(id)}/${part}`;
 
 const student = (id: string, part = '') =>
   `/researcher/students/${encodeURIComponent(id)}${part ? `/${part}` : ''}`;
@@ -91,4 +98,18 @@ export const researcherService = {
   cancelCheckIn: (id: string) => api.delete(checkIn(id)).then(() => undefined),
   saveCallNote: (id: string, body: CallNoteBody) =>
     api.post(checkIn(id, 'note'), body).then(() => undefined),
+  listConversations: () =>
+    api.get<{ items: Conversation[] }>('/researcher/conversations').then((r) => r.data.items),
+  getMessages: (studentId: string, before?: string) =>
+    api
+      .get<MessagePage>(conversation(studentId, 'messages'), {
+        params: before ? { before } : {},
+      })
+      .then((r) => r.data),
+  sendMessage: (studentId: string, body: SendMessageBody) =>
+    api.post<ServerMessage>(conversation(studentId, 'messages'), body).then((r) => r.data),
+  readConversation: (studentId: string, upTo: string) =>
+    api.post(conversation(studentId, 'read'), { upTo }).then(() => undefined),
+  setFollowUp: (studentId: string, followUp: boolean) =>
+    api.put(conversation(studentId, 'follow-up'), { followUp }).then(() => undefined),
 };

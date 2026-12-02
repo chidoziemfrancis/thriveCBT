@@ -6,7 +6,7 @@ import { Glyph } from '@/components/icons/FeatureIcon';
 import Screen from '@/components/ui/Screen';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
 import { InboxFilter, inboxRows, inboxTime } from '@/features/researcher/messagesLogic';
-import { useResearcherChat } from '@/features/researcher/researcherChatStore';
+import { useConversations } from '@/features/researcher/hooks/useConversations';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -17,11 +17,11 @@ import { colors, fonts, radius, type } from '@/theme';
  */
 export default function MessagesScreen() {
   const { students, now } = useResearcher();
-  const chat = useResearcherChat();
+  const conversations = useConversations({ live: true }).data ?? [];
   const [filter, setFilter] = useState<InboxFilter>('all');
 
-  const all = inboxRows(students, chat);
-  const rows = inboxRows(students, chat, filter);
+  const all = inboxRows(students, conversations);
+  const rows = inboxRows(students, conversations, filter);
   const chips: { key: InboxFilter; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'unread', label: `Unread ${all.filter((r) => r.unread > 0).length}` },

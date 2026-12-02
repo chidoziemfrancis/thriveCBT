@@ -22,13 +22,13 @@ import MoodFace from '@/features/mood/components/MoodFace';
 import { MOODS } from '@/features/mood/constants/moods';
 import { moodOnDay } from '@/features/mood/utils/moodLog';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
-import { QUICK_REPLIES, threadFor, unansweredRisk } from '@/features/researcher/messagesLogic';
 import {
-  markThreadRead,
-  sendToStudent,
-  toggleFollowUp,
-  useResearcherChat,
-} from '@/features/researcher/researcherChatStore';
+  useConversations,
+  useReadStudentThread,
+  useSetFollowUp,
+  useStudentThread,
+} from '@/features/researcher/hooks/useConversations';
+import { QUICK_REPLIES, unansweredRisk } from '@/features/researcher/messagesLogic';
 import { needsYou } from '@/features/researcher/todayLogic';
 import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
@@ -42,20 +42,24 @@ import { colors, fonts, radius, type } from '@/theme';
 export default function ResearcherChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { students, now, alerts, isLoading, error, refetch } = useResearcher();
-  const chat = useResearcherChat();
   const [draft, setDraft] = useState('');
   const student = students.find((s) => s.id === id);
-
-  // Opening the conversation counts as reading it, and so does leaving it.
+  const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      if (!id) return;
-      markThreadRead(id);
-      return () => markThreadRead(id);
-    }, [id])
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
   );
-
-  const thread = useMemo(() => (student ? threadFor(student, chat) : []), [student, chat]);
+  const {
+    messages: thread,
+    hasOlder,
+    loadOlder,
+    send: sendMessage,
+  } = useStudentThread(id ?? '', focused);
+  useReadStudentThread(id ?? '', thread, focused && Boolean(student));
+  const conversation = useConversations().data?.find((c) => c.studentId === id);
+  const followUp = useSetFollowUp();
   // Inverted so the newest message sits at the bottom and the list opens scrolled there.
   const rows = useMemo(() => toChatRows(thread, now).reverse(), [thread, now]);
 
@@ -73,15 +77,14 @@ export default function ResearcherChatScreen() {
   }
 
   const first = student.name.split(' ')[0];
-  const flagged = chat.followUp.includes(student.id);
+  const flagged = conversation?.followUp ?? false;
   const today = moodOnDay(student.moods, now);
   const alert = needsYou(alerts.filter((a) => a.student.id === student.id))[0];
   const risk = unansweredRisk(thread);
 
   function send(text: string) {
-    sendToStudent(student!.id, text);
-    setDraft('');
     haptics.tap();
+    sendMessage.sendText(text, { onError: () => setDraft(text) });
   }
 
   return (
@@ -98,7 +101,7 @@ export default function ResearcherChatScreen() {
           accessibilityState={{ selected: flagged }}
           onPress={() => {
             haptics.tick();
-            toggleFollowUp(student.id);
+            followUp.mutate({ studentId: student.id, followUp: !flagged });
           }}
           hitSlop={8}
           style={[styles.flag, flagged && styles.flagOn]}
@@ -157,6 +160,8 @@ export default function ResearcherChatScreen() {
             contentContainerStyle={styles.list}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
+            onEndReached={hasOlder ? loadOlder : undefined}
+            onEndReachedThreshold={0.3}
             renderItem={({ item }) =>
               item.kind === 'day' ? (
                 <Text style={styles.day}>{item.label}</Text>
@@ -193,6 +198,7 @@ export default function ResearcherChatScreen() {
             </Pressable>
           ))}
         </ScrollView>
+        {sendMessage.isError && <Text style={styles.sendError}>{sendMessage.error.message}</Text>}
         <ChatComposer
           onSend={send}
           value={draft}
@@ -255,6 +261,13 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 15,
     color: colors.inkMuted,
+    textAlign: 'center',
+  },
+  sendError: {
+    paddingHorizontal: 16,
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    color: colors.danger,
     textAlign: 'center',
   },
   quickScroll: { flexGrow: 0 },

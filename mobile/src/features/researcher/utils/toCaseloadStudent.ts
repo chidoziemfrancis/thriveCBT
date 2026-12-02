@@ -55,10 +55,6 @@ export function toPastCall(call: ServerPastCall): PastCall {
   };
 }
 
-/**
- * One real student in the shape the researcher screens already use. Messages come from the
- * server with chat (B6); until then they're empty.
- */
 export function toCaseloadStudent({
   summary,
   phq9,
@@ -95,6 +91,5 @@ export function toCaseloadStudent({
       ])
     ),
     pastCalls: calls.map(toPastCall),
-    messages: [],
   };
 }

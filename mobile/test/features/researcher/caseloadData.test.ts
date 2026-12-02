@@ -79,7 +79,6 @@ describe('toCaseloadStudent', () => {
         1: { done: ['intro'], answers: { q1: 2 }, completedAt: '2026-11-20T09:00:00.000Z' },
       },
       pastCalls: [],
-      messages: [],
     });
     expect('journal' in student).toBe(false);
   });
