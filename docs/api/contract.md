@@ -172,21 +172,22 @@ Errors: `SYNC_STALE_UPDATE` (409, an older edit arrived after a newer one; the r
 
 ### 3.5 Check-ins, chat and video
 
-| Method | Path                            | Body                                           | Returns                                                                             |
-| ------ | ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------- |
-| GET    | `/v1/me/check-ins`              |                                                | upcoming `items`: `{ id, startsAt, durationMin, note? }`                            |
-| POST   | `/v1/me/check-ins/:id/feedback` | `{ rating (0-4 or null), note?, callSeconds }` | `204`                                                                               |
-| GET    | `/v1/me/messages?before=<id>`   |                                                | `items`: `{ id, from: "student" \| "researcher", text, sentAt, readAt?, flagged? }` |
-| POST   | `/v1/me/messages`               | `{ id, text }`                                 | the saved message                                                                   |
-| POST   | `/v1/me/messages/read`          | `{ upTo: messageId }`                          | `204`                                                                               |
-| POST   | `/v1/me/check-ins/:id/join`     |                                                | `{ roomUrl, token }` for the video call                                             |
+| Method | Path                            | Body                                           | Returns                                                                                               |
+| ------ | ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/me/check-ins`              |                                                | upcoming `items`: `{ id, startsAt, durationMin, note? }`                                              |
+| POST   | `/v1/me/check-ins/:id/feedback` | `{ rating (0-4 or null), note?, callSeconds }` | `204`                                                                                                 |
+| GET    | `/v1/me/messages?before=<id>`   |                                                | `{ items, hasMore }`; items: `{ id, from: "student" \| "researcher", text, sentAt, readAt, flagged }` |
+| POST   | `/v1/me/messages`               | `{ id, text }`                                 | the saved message                                                                                     |
+| POST   | `/v1/me/messages/read`          | `{ upTo: messageId }`                          | `204`                                                                                                 |
+| POST   | `/v1/me/check-ins/:id/join`     |                                                | `{ roomUrl, token }` for the video call                                                               |
 
-- New messages and read receipts also arrive live over a WebSocket at `/v1/live` (B6).
-- Risk words in a message never block it. The message is saved and sent, flagged, and the researcher gets an urgent alert.
+- Built in B6.1: messages come 50 at a time, oldest first within the page; `hasMore` says older ones exist, fetched with `before` set to the first id. The phone makes each message id, so sending the same id again returns the saved message instead of a second copy (another person's id gives `MESSAGE_ID_TAKEN`). Text is encrypted at rest. Before matching, the list is empty and sending gives `CHAT_NO_RESEARCHER`. `read` marks the other person's messages up to and including `upTo`.
+- New messages and read receipts also arrive live over a WebSocket at `/v1/live` (B6.3).
+- Risk words in a message never block it. The message is saved and sent, flagged, and the researcher gets an urgent alert. The alert says only to open the chat; the words stay in the encrypted message.
 - Built in B5.5: `GET /v1/me/check-ins` lists booked calls that haven't finished, soonest first, and feedback can be sent once the call has started, once only, with its note encrypted.
 - The video room opens 10 minutes before the start, as in the app today (B7).
 
-Errors: `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409), `FEEDBACK_ALREADY_SENT` (409), `MESSAGE_TOO_LONG` (400, over 2,000 characters).
+Errors: `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409), `FEEDBACK_ALREADY_SENT` (409), `MESSAGE_TOO_LONG` (400, over 2,000 characters), `MESSAGE_NOT_FOUND` (404, a `before` or `upTo` id not in this chat), `MESSAGE_ID_TAKEN` (409), `CHAT_NO_RESEARCHER` (409).
 
 ### 3.6 My data
 
@@ -275,15 +276,17 @@ Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST
 
 ### 4.5 Chat
 
-| Method | Path                                                           | Body                          | Returns                                                                                                   |
-| ------ | -------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| GET    | `/v1/researcher/conversations`                                 |                               | `items`: `{ studentId, lastMessage, unread, flagged, followUp }`; flagged first, then unread, then newest |
-| GET    | `/v1/researcher/conversations/:studentId/messages?before=<id>` |                               | messages, as on the student side                                                                          |
-| POST   | `/v1/researcher/conversations/:studentId/messages`             | `{ id, text }`                | the saved message                                                                                         |
-| POST   | `/v1/researcher/conversations/:studentId/read`                 | `{ upTo }`                    | `204`                                                                                                     |
-| PUT    | `/v1/researcher/conversations/:studentId/follow-up`            | `{ followUp: true \| false }` | `204`                                                                                                     |
+| Method | Path                                                           | Body                          | Returns                                                                                                                |
+| ------ | -------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/v1/researcher/conversations`                                 |                               | `items`: `{ studentId, studentName, lastMessage, unread, flagged, followUp }`; flagged first, then unread, then newest |
+| GET    | `/v1/researcher/conversations/:studentId/messages?before=<id>` |                               | messages, as on the student side                                                                                       |
+| POST   | `/v1/researcher/conversations/:studentId/messages`             | `{ id, text }`                | the saved message                                                                                                      |
+| POST   | `/v1/researcher/conversations/:studentId/read`                 | `{ upTo }`                    | `204`                                                                                                                  |
+| PUT    | `/v1/researcher/conversations/:studentId/follow-up`            | `{ followUp: true \| false }` | `204`                                                                                                                  |
 
 Quick replies are saved on the researcher's phone; the server doesn't need them.
+
+- Built in B6.1: one row per student in the caseload, even before they've talked. `flagged` means an unread message of theirs has risk words. A student who isn't the researcher's own gives `NOT_FOUND`. Follow-up marks are the researcher's own.
 
 ## 4b. Emails and notifications
 
@@ -350,8 +353,8 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | B5    | CallNote           | checkInId, attended, minutes, outcome, note (encrypted)                                                                                                                    |
 | B5    | CallFeedback       | checkInId, rating, note (encrypted), callSeconds                                                                                                                           |
 | B4    | EmergencyContact   | studentId, data (name, relationship and phone, encrypted), updatedAt, deletedAt, syncedAt                                                                                  |
-| B6    | Message            | studentId, researcherId, from, text, sentAt, readAt, flagged                                                                                                               |
-| B6    | Conversation       | studentId, researcherId, followUp, researcherReadAt                                                                                                                        |
+| B6.1  | Message            | id (made on the phone), studentId, researcherId, sender, text (encrypted), sentAt, readAt, flagged                                                                         |
+| B6.1  | ChatFollowUp       | researcherId, studentId (a row means "follow up")                                                                                                                          |
 | B6    | PushToken          | userId, token, platform                                                                                                                                                    |
 
 ## 6. Who sees what

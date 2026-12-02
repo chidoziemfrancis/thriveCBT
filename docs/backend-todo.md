@@ -304,10 +304,22 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 ## B6 Live features · `feat/live`
 
+### B6.1 Chat, the basics · `feat/chat-api`
+
+- [x] Message (text encrypted, id made on the phone) and ChatFollowUp models
+- [x] Student: their messages 50 at a time, send, mark read; nothing to send to before matching
+- [x] Researcher: inbox of their own students (flagged, then unread, then newest), a conversation, reply, mark read, follow-up mark
+- [x] Risk words checked on the server: the message is saved and flagged, and the researcher gets an urgent alert (never blocked)
+- [x] Sending the same id twice never makes a second copy
+- [ ] App: chat on both sides from the server, checked every few seconds while open (waiting for the go-ahead)
+
+### Still to do in B6
+
 - [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
 
-- [ ] Models: Message, PushToken, NotificationPreference
-- [ ] `chat` module with WebSocket gateway; risk words flagged on the server
+- [ ] B6.2 Sending with bad signal (the app's sync queue)
+- [ ] B6.3 Live chat over a WebSocket: new messages, read ticks, typing
+- [ ] Models: PushToken, NotificationPreference
 - [ ] `notifications` module and `integrations/push/` (Expo)
 - [ ] `src/jobs/`: daily reminders, inactivity alerts, token cleanup
 - [ ] App: chat, push sign-up, reminders switched over
