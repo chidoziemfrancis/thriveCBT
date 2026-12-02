@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { firstName, getMyResearcher, getAssignment } from '@/features/assignment';
-import { useChat } from '@/features/chat/chatStore';
+import { useChat } from '@/features/chat/hooks/useChat';
 import { checkInPhase } from '@/features/checkin/checkinLogic';
 import { useNextCheckIn } from '@/features/checkin/hooks/useMyCheckIns';
 import { getConsent } from '@/features/consent/consentStore';
@@ -74,7 +74,7 @@ export function useNotifications() {
       joinedAt,
     });
     return { items, researcher };
-  }, [chat, progress, now, checkIn]);
+  }, [chat.messages, chat.unread, progress, now, checkIn]);
 
   return {
     items,

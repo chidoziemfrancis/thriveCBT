@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraIcon, ChatIcon } from '@/components/icons';
 import FeatureIcon from '@/components/icons/FeatureIcon';
 import { firstName, type ResearcherCard } from '@/features/assignment';
-import { useChat } from '@/features/chat/chatStore';
+import { useChat } from '@/features/chat/hooks/useChat';
 import {
   JOIN_EARLY_MIN,
   checkInPhase,

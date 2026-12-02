@@ -1,5 +1,5 @@
 export type Sender = 'student' | 'researcher';
-export type MessageStatus = 'sent' | 'read';
+export type MessageStatus = 'sending' | 'sent' | 'read';
 
 export type Message = {
   id: string;

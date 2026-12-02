@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { ChatIcon } from '@/components/icons';
-import { useChat } from '@/features/chat/chatStore';
+import { useChat } from '@/features/chat/hooks/useChat';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
 
