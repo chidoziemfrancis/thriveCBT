@@ -29,6 +29,7 @@ describe('ResearcherSettingsService', () => {
     const { service } = setup();
     const settings = await service.get('r1');
     expect(settings.notify).toEqual({ messages: true, calls: true });
+    expect(settings.timeZone).toBe('Africa/Lagos');
     expect(settings.hours[0]).toEqual({ on: false, start: 540, end: 1020 });
     expect(settings.hours[1]).toEqual({ on: true, start: 540, end: 1020 });
   });
@@ -41,6 +42,7 @@ describe('ResearcherSettingsService', () => {
     await service.save('r1', {
       hours,
       notify: { messages: false, calls: true },
+      timeZone: 'Africa/Lagos',
     });
     await expect(service.get('r1')).resolves.toMatchObject({
       notify: { messages: false, calls: true },

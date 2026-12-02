@@ -37,6 +37,8 @@ model User {
   homeworkTicks      HomeworkTick[]
   researcherSettings ResearcherSettings?
   alertEventsMade    AlertEvent[]        @relation("AlertEventsMade")
+  checkInsBooked     CheckIn[]           @relation("CheckInsBooked")
+  checkInsAttended   CheckIn[]           @relation("CheckInsAttended")
 
   @@index([role])
   @@map("users")

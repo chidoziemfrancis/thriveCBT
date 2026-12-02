@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import type { ResearcherSettings } from '../../../../generated/prisma/client.js';
 import {
   DEFAULT_HOURS,
+  DEFAULT_TIME_ZONE,
   type ResearcherSettingsDto,
 } from '../dto/researcher-settings.dto.js';
 import { ResearcherSettingsRepository } from '../repositories/researcher-settings.repository.js';
@@ -14,6 +15,7 @@ const toDto = (row: ResearcherSettings | null): ResearcherSettingsDto => ({
     messages: row?.notifyMessages ?? true,
     calls: row?.notifyCalls ?? true,
   },
+  timeZone: row?.timeZone ?? DEFAULT_TIME_ZONE,
 });
 
 @Injectable()
@@ -33,6 +35,7 @@ export class ResearcherSettingsService {
         hours: body.hours,
         notifyMessages: body.notify.messages,
         notifyCalls: body.notify.calls,
+        timeZone: body.timeZone,
       }),
     );
   }
