@@ -6,6 +6,12 @@ import {
   AlertRequestedEvent,
 } from '../../../events/alert-requested.event.js';
 import {
+  CHAT_MESSAGE_SAVED,
+  CHAT_READ,
+  ChatMessageSavedEvent,
+  ChatReadEvent,
+} from '../../../events/chat.events.js';
+import {
   AlertKind,
   type Message,
   MessageSender,
@@ -108,7 +114,12 @@ export class MessagesService {
         now,
       );
       await this.alertIfFlagged(row);
-      return this.toDto(row);
+      const message = this.toDto(row);
+      this.events.emit(
+        CHAT_MESSAGE_SAVED,
+        new ChatMessageSavedEvent(thread, message),
+      );
+      return message;
     } catch (error) {
       if (!isUniqueClash(error)) throw error;
       const saved = await this.repository.findById(body.id);
@@ -125,7 +136,23 @@ export class MessagesService {
   ): Promise<void> {
     const upTo = await this.repository.findInThread(thread, body.upTo);
     if (!upTo) throw new AppError(CHAT_ERRORS.MESSAGE_NOT_FOUND);
-    await this.repository.markRead(thread, OTHER[reader], upTo, now);
+    const { count } = await this.repository.markRead(
+      thread,
+      OTHER[reader],
+      upTo,
+      now,
+    );
+    if (count > 0) {
+      this.events.emit(
+        CHAT_READ,
+        new ChatReadEvent(
+          thread,
+          reader === MessageSender.STUDENT ? 'student' : 'researcher',
+          upTo.id,
+          now.toISOString(),
+        ),
+      );
+    }
   }
 
   private async resent(
