@@ -1,0 +1,37 @@
+model Message {
+  id           String        @id @db.Uuid
+  studentId    String        @map("student_id") @db.Uuid
+  researcherId String        @map("researcher_id") @db.Uuid
+  sender       MessageSender
+  text         String
+  flagged      Boolean       @default(false)
+  sentAt       DateTime      @default(now()) @map("sent_at")
+  readAt       DateTime?     @map("read_at")
+
+  student    User @relation("MessagesAsStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  researcher User @relation("MessagesAsResearcher", fields: [researcherId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, researcherId, sentAt])
+  @@index([researcherId, sentAt])
+  @@map("messages")
+}
+
+enum MessageSender {
+  STUDENT
+  RESEARCHER
+
+  @@map("message_sender")
+}
+
+
+model ChatFollowUp {
+  researcherId String   @map("researcher_id") @db.Uuid
+  studentId    String   @map("student_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  researcher User @relation("ChatFollowUpsMade", fields: [researcherId], references: [id], onDelete: Cascade)
+  student    User @relation("ChatFollowUpsAbout", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([researcherId, studentId])
+  @@map("chat_follow_ups")
+}
