@@ -1,24 +1,15 @@
-import * as Crypto from 'expo-crypto';
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useMutationState,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 
 import type { ApiError } from '@/lib/api-error';
 import { useLiveConnected } from '@/lib/live/liveSocket';
+import { useSessionStore } from '@/stores/session.store';
 
+import { discardFromPhone, retryFromPhone, sendFromPhone } from '../api/outboxSender';
 import type { Message, Sender } from '../chatLogic';
-import type { MessagePage, SendMessageBody, ServerMessage } from '../types/chat.types';
-import {
-  allMessages,
-  type MessagePages,
-  newestUnread,
-  withMessage,
-  withoutMessage,
-} from '../utils/messagePages';
+import { useOutbox } from '../store/outbox';
+import type { MessagePage } from '../types/chat.types';
+import { allMessages, type MessagePages, newestUnread } from '../utils/messagePages';
 
 // Polling is the fallback when the live socket is down.
 export const LIVE_POLL_MS = 5_000;
@@ -31,13 +22,14 @@ export function useThread({
   fetchPage,
   enabled = true,
   live = false,
-  pending = new Set(),
+  from,
 }: {
   queryKey: Key;
   fetchPage: (before?: string) => Promise<MessagePage>;
   enabled?: boolean;
   live?: boolean;
-  pending?: Set<string>;
+  /** Whose phone this is; their unsent messages show at the bottom. */
+  from: Sender;
 }) {
   const connected = useLiveConnected();
   const query = useInfiniteQuery<MessagePage, ApiError, MessagePages, Key, string | undefined>({
@@ -48,11 +40,9 @@ export function useThread({
     enabled,
     refetchInterval: live && !connected ? LIVE_POLL_MS : BACKGROUND_POLL_MS,
   });
-  const pendingKey = [...pending].sort().join(',');
-  const messages = useMemo(
-    () => allMessages(query.data, new Set(pendingKey ? pendingKey.split(',') : [])),
-    [query.data, pendingKey]
-  );
+  const owner = useSessionStore((s) => (s.status === 'signedIn' ? (s.user?.id ?? null) : null));
+  const unsent = useOutbox(owner, queryKey);
+  const messages = useMemo(() => allMessages(query.data, unsent, from), [query.data, unsent, from]);
   return {
     messages,
     isLoading: query.isLoading,
@@ -66,52 +56,20 @@ export function useThread({
   };
 }
 
-// Shows the message at once; removes it if the server refuses.
+/** Messages wait on the phone until the server has them, so bad signal never loses one. */
 export function useSendInThread({
   queryKey,
-  send,
-  from,
+  path,
+  refresh,
 }: {
   queryKey: Key;
-  send: (body: SendMessageBody) => Promise<ServerMessage>;
-  from: Sender;
+  path: string;
+  refresh?: Key[];
 }) {
-  const queryClient = useQueryClient();
-  const mutationKey = [...queryKey, 'send'];
-  const mutation = useMutation<ServerMessage, ApiError, SendMessageBody>({
-    mutationKey,
-    mutationFn: send,
-    onMutate: async ({ id, text }) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<MessagePages>(queryKey, (data) =>
-        withMessage(data, {
-          id,
-          from,
-          text,
-          sentAt: new Date().toISOString(),
-          readAt: null,
-          flagged: false,
-        })
-      );
-    },
-    onSuccess: (saved) => {
-      queryClient.setQueryData<MessagePages>(queryKey, (data) => withMessage(data, saved));
-    },
-    onError: (_error, { id }) => {
-      queryClient.setQueryData<MessagePages>(queryKey, (data) => withoutMessage(data, id));
-    },
-  });
-  const pending = useMutationState({
-    filters: { mutationKey, status: 'pending' },
-    select: (m) => (m.state.variables as SendMessageBody | undefined)?.id,
-  });
   return {
-    ...mutation,
-    pending: new Set(pending.filter((id): id is string => Boolean(id))),
-    sendText: (
-      text: string,
-      options?: { onSuccess?: (saved: ServerMessage) => void; onError?: (error: ApiError) => void }
-    ) => mutation.mutate({ id: Crypto.randomUUID(), text: text.trim() }, options),
+    sendText: (text: string) => sendFromPhone({ path, queryKey, refresh, text: text.trim() }),
+    retry: retryFromPhone,
+    discard: discardFromPhone,
   };
 }
 

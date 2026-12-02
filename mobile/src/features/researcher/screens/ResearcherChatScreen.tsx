@@ -89,7 +89,7 @@ export default function ResearcherChatScreen() {
 
   function send(text: string) {
     haptics.tap();
-    sendMessage.sendText(text, { onError: () => setDraft(text) });
+    void sendMessage.sendText(text);
   }
 
   return (
@@ -176,6 +176,8 @@ export default function ResearcherChatScreen() {
                   message={item.message}
                   lastInGroup={item.lastInGroup}
                   viewer="researcher"
+                  onRetry={sendMessage.retry}
+                  onDiscard={sendMessage.discard}
                 />
               )
             }
@@ -204,7 +206,6 @@ export default function ResearcherChatScreen() {
             </Pressable>
           ))}
         </ScrollView>
-        {sendMessage.isError && <Text style={styles.sendError}>{sendMessage.error.message}</Text>}
         <ChatComposer
           onSend={send}
           value={draft}
@@ -270,13 +271,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 15,
     color: colors.inkMuted,
-    textAlign: 'center',
-  },
-  sendError: {
-    paddingHorizontal: 16,
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.danger,
     textAlign: 'center',
   },
   quickScroll: { flexGrow: 0 },

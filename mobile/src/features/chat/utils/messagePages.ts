@@ -1,6 +1,7 @@
 import type { InfiniteData } from '@tanstack/react-query';
 
 import type { Message } from '../chatLogic';
+import type { OutboxMessage } from '../store/outbox';
 import type { MessagePage, ServerMessage } from '../types/chat.types';
 
 // Newest page first; each page oldest first.
@@ -17,22 +18,37 @@ export function toMessage(message: ServerMessage): Message {
   };
 }
 
+function fromOutbox(message: OutboxMessage, from: Message['from']): Message {
+  return {
+    id: message.id,
+    from,
+    text: message.text,
+    sentAt: message.createdAt,
+    status: message.failed ? 'failed' : 'sending',
+    ...(message.failed ? { error: message.failed } : {}),
+  };
+}
+
+/** Saved messages oldest first, then this phone's unsent ones in the order they were typed. */
 export function allMessages(
   data: MessagePages | undefined,
-  pending: Set<string> = new Set()
+  unsent: OutboxMessage[] = [],
+  from: Message['from'] = 'student'
 ): Message[] {
-  if (!data) return [];
   const seen = new Set<string>();
   const messages: Message[] = [];
-  for (const page of [...data.pages].reverse()) {
+  for (const page of [...(data?.pages ?? [])].reverse()) {
     for (const item of page.items) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);
-      const message = toMessage(item);
-      messages.push(pending.has(item.id) ? { ...message, status: 'sending' } : message);
+      messages.push(toMessage(item));
     }
   }
-  return messages.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+  messages.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+  for (const message of unsent) {
+    if (!seen.has(message.id)) messages.push(fromOutbox(message, from));
+  }
+  return messages;
 }
 
 export function withMessage(data: MessagePages | undefined, message: ServerMessage): MessagePages {
@@ -44,17 +60,6 @@ export function withMessage(data: MessagePages | undefined, message: ServerMessa
       ...older,
     ],
     pageParams: data?.pageParams.length ? data.pageParams : [undefined],
-  };
-}
-
-export function withoutMessage(
-  data: MessagePages | undefined,
-  id: string
-): MessagePages | undefined {
-  if (!data) return data;
-  return {
-    ...data,
-    pages: data.pages.map((p) => ({ ...p, items: p.items.filter((m) => m.id !== id) })),
   };
 }
 

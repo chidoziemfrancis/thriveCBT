@@ -1,6 +1,6 @@
 import { api } from '@/lib/axios';
 
-import type { MessagePage, SendMessageBody, ServerMessage } from '@/features/chat/types/chat.types';
+import type { MessagePage } from '@/features/chat/types/chat.types';
 import { toApiError } from '@/lib/api-error';
 
 import type {
@@ -106,8 +106,7 @@ export const researcherService = {
         params: before ? { before } : {},
       })
       .then((r) => r.data),
-  sendMessage: (studentId: string, body: SendMessageBody) =>
-    api.post<ServerMessage>(conversation(studentId, 'messages'), body).then((r) => r.data),
+  messagesPath: (studentId: string) => conversation(studentId, 'messages'),
   readConversation: (studentId: string, upTo: string) =>
     api.post(conversation(studentId, 'read'), { upTo }).then(() => undefined),
   setFollowUp: (studentId: string, followUp: boolean) =>

@@ -127,11 +127,8 @@ export default function ChatScreen() {
     // Checked here too, so support shows even when the message can't be sent.
     const risky = containsRiskLanguage(message);
     if (risky) setTimeout(() => router.push('/support'), SUPPORT_DELAY_MS);
-    send.sendText(message, {
-      onSuccess: (saved) => {
-        if (saved.flagged && !risky) router.push('/support');
-      },
-      onError: () => setText(message),
+    void send.sendText(message).then((saved) => {
+      if (saved?.flagged && !risky) router.push('/support');
     });
   }
 
@@ -193,12 +190,16 @@ export default function ChatScreen() {
               item.kind === 'day' ? (
                 <Text style={styles.day}>{item.label}</Text>
               ) : (
-                <MessageBubble message={item.message} lastInGroup={item.lastInGroup} />
+                <MessageBubble
+                  message={item.message}
+                  lastInGroup={item.lastInGroup}
+                  onRetry={send.retry}
+                  onDiscard={send.discard}
+                />
               )
             }
           />
         )}
-        {send.isError && <Text style={styles.sendError}>{send.error.message}</Text>}
         <ChatComposer
           onSend={handleSend}
           value={text}
@@ -262,14 +263,6 @@ const styles = StyleSheet.create({
   },
   emptyAvatarText: { fontFamily: fonts.heavy, fontSize: 30, color: colors.lavenderInk },
   retry: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary },
-  sendError: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    fontFamily: fonts.bold,
-    fontSize: 13,
-    color: colors.danger,
-    textAlign: 'center',
-  },
   openers: { alignSelf: 'stretch', gap: 8, marginTop: 8 },
   opener: {
     paddingHorizontal: 16,

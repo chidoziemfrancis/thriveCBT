@@ -24,33 +24,19 @@ export function useConversations({ live = false }: { live?: boolean } = {}) {
 
 export function useStudentThread(studentId: string, live: boolean) {
   const queryKey = researcherKeys.thread(studentId);
-  const queryClient = useQueryClient();
   const send = useSendInThread({
     queryKey,
-    send: (body) => researcherService.sendMessage(studentId, body),
-    from: 'researcher',
+    path: researcherService.messagesPath(studentId),
+    refresh: [researcherKeys.conversations()],
   });
   const thread = useThread({
     queryKey,
     fetchPage: (before) => researcherService.getMessages(studentId, before),
     enabled: Boolean(studentId),
     live,
-    pending: send.pending,
+    from: 'researcher',
   });
-  return {
-    ...thread,
-    send: {
-      ...send,
-      sendText: (text: string, options?: Parameters<typeof send.sendText>[1]) =>
-        send.sendText(text, {
-          ...options,
-          onSuccess: (saved) => {
-            void queryClient.invalidateQueries({ queryKey: researcherKeys.conversations() });
-            options?.onSuccess?.(saved);
-          },
-        }),
-    },
-  };
+  return { ...thread, send };
 }
 
 export function useReadStudentThread(studentId: string, messages: Message[], active: boolean) {

@@ -9,13 +9,13 @@ import { useReadInThread, useSendInThread, useThread } from './useThread';
 export function useChat({ live = false }: { live?: boolean } = {}) {
   const hasResearcher = Boolean(getMyResearcher());
   const queryKey = chatKeys.mine();
-  const send = useSendInThread({ queryKey, send: chatService.send, from: 'student' });
+  const send = useSendInThread({ queryKey, path: chatService.messagesPath });
   const thread = useThread({
     queryKey,
     fetchPage: chatService.list,
     enabled: hasResearcher,
     live,
-    pending: send.pending,
+    from: 'student',
   });
   const unread = thread.messages.filter(
     (m) => m.from === 'researcher' && m.status !== 'read'
