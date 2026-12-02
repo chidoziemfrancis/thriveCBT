@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import type { ApiError } from '@/lib/api-error';
+import { useLiveConnected } from '@/lib/live/liveSocket';
 
 import type { Message, Sender } from '../chatLogic';
 import type { MessagePage, SendMessageBody, ServerMessage } from '../types/chat.types';
@@ -19,7 +20,7 @@ import {
   withoutMessage,
 } from '../utils/messagePages';
 
-// Polling until live chat (B6.3).
+// Polling is the fallback when the live socket is down.
 export const LIVE_POLL_MS = 5_000;
 export const BACKGROUND_POLL_MS = 60_000;
 
@@ -38,13 +39,14 @@ export function useThread({
   live?: boolean;
   pending?: Set<string>;
 }) {
+  const connected = useLiveConnected();
   const query = useInfiniteQuery<MessagePage, ApiError, MessagePages, Key, string | undefined>({
     queryKey,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     initialPageParam: undefined,
     getNextPageParam: (page) => (page.hasMore ? page.items[0]?.id : undefined),
     enabled,
-    refetchInterval: live ? LIVE_POLL_MS : BACKGROUND_POLL_MS,
+    refetchInterval: live && !connected ? LIVE_POLL_MS : BACKGROUND_POLL_MS,
   });
   const pendingKey = [...pending].sort().join(',');
   const messages = useMemo(

@@ -18,9 +18,13 @@ import { firstName, getMyResearcher, type ResearcherCard } from '@/features/assi
 import { ResearcherPhoto } from '@/features/assignment';
 import { ChatRow, REPLY_HOURS, toChatRows } from '@/features/chat/chatLogic';
 import { useChat, useReadChat } from '@/features/chat/hooks/useChat';
+import { RESEARCHER_TYPING } from '@/features/chat/hooks/useLiveStudentChat';
+import { useTypingSender } from '@/features/chat/hooks/useTypingSender';
 import { containsRiskLanguage } from '@/features/chat/riskLanguage';
 import ChatComposer from '@/features/chat/components/ChatComposer';
 import MessageBubble from '@/features/chat/components/MessageBubble';
+import TypingBubble from '@/features/chat/components/TypingBubble';
+import { useTyping } from '@/features/chat/store/typingStore';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -35,7 +39,7 @@ function openers(name: string) {
   ];
 }
 
-function Header({ researcher }: { researcher: ResearcherCard }) {
+function Header({ researcher, typing }: { researcher: ResearcherCard; typing: boolean }) {
   return (
     <View style={styles.header}>
       <BackButton />
@@ -52,7 +56,9 @@ function Header({ researcher }: { researcher: ResearcherCard }) {
           <Text style={styles.headerName} numberOfLines={1}>
             {researcher.name}
           </Text>
-          <Text style={styles.headerSub}>{REPLY_HOURS}</Text>
+          <Text style={[styles.headerSub, typing && { color: colors.primary }]}>
+            {typing ? 'typing…' : REPLY_HOURS}
+          </Text>
         </View>
       </Pressable>
     </View>
@@ -106,6 +112,8 @@ export default function ChatScreen() {
     live: focused,
   });
   useReadChat(messages, focused);
+  const typing = useTyping(RESEARCHER_TYPING);
+  const sendTyping = useTypingSender({});
   // Other screens can open the chat with a message ready to send.
   const { draft } = useLocalSearchParams<{ draft?: string }>();
   const [text, setText] = useState(draft ?? '');
@@ -146,7 +154,7 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <Header researcher={researcher} />
+      <Header researcher={researcher} typing={typing} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -176,6 +184,9 @@ export default function ChatScreen() {
             contentContainerStyle={styles.list}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              typing ? <TypingBubble name={firstName(researcher.name)} /> : undefined
+            }
             onEndReached={hasOlder ? loadOlder : undefined}
             onEndReachedThreshold={0.3}
             renderItem={({ item }) =>
@@ -188,7 +199,14 @@ export default function ChatScreen() {
           />
         )}
         {send.isError && <Text style={styles.sendError}>{send.error.message}</Text>}
-        <ChatComposer onSend={handleSend} value={text} onChangeText={setText} />
+        <ChatComposer
+          onSend={handleSend}
+          value={text}
+          onChangeText={(next) => {
+            setText(next);
+            if (next.trim()) sendTyping();
+          }}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

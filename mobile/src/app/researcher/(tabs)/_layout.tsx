@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatIcon, HomeIcon, UsersIcon } from '@/components/icons';
 import { useKeepTimeZone } from '@/features/researcher/hooks/useResearcherAccount';
 import { useConversations } from '@/features/researcher/hooks/useConversations';
+import { useLiveResearcherChat } from '@/features/researcher/hooks/useLiveResearcherChat';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
 
@@ -14,6 +15,7 @@ export default function ResearcherTabsLayout() {
   const insets = useSafeAreaInsets();
   // The tabs stay mounted while the researcher is signed in, so this runs once for the session.
   useKeepTimeZone();
+  useLiveResearcherChat();
   const unread = (useConversations().data ?? []).reduce((sum, c) => sum + c.unread, 0);
 
   return (

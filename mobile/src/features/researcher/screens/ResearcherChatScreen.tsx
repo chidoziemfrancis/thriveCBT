@@ -18,6 +18,9 @@ import BackButton from '@/components/ui/BackButton';
 import { ChatRow, toChatRows } from '@/features/chat/chatLogic';
 import ChatComposer from '@/features/chat/components/ChatComposer';
 import MessageBubble from '@/features/chat/components/MessageBubble';
+import TypingBubble from '@/features/chat/components/TypingBubble';
+import { useTypingSender } from '@/features/chat/hooks/useTypingSender';
+import { useTyping } from '@/features/chat/store/typingStore';
 import MoodFace from '@/features/mood/components/MoodFace';
 import { MOODS } from '@/features/mood/constants/moods';
 import { moodOnDay } from '@/features/mood/utils/moodLog';
@@ -60,6 +63,8 @@ export default function ResearcherChatScreen() {
   useReadStudentThread(id ?? '', thread, focused && Boolean(student));
   const conversation = useConversations().data?.find((c) => c.studentId === id);
   const followUp = useSetFollowUp();
+  const typing = useTyping(id ?? '');
+  const sendTyping = useTypingSender({ studentId: id });
   // Inverted so the newest message sits at the bottom and the list opens scrolled there.
   const rows = useMemo(() => toChatRows(thread, now).reverse(), [thread, now]);
 
@@ -160,6 +165,7 @@ export default function ResearcherChatScreen() {
             contentContainerStyle={styles.list}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={typing ? <TypingBubble name={first} /> : undefined}
             onEndReached={hasOlder ? loadOlder : undefined}
             onEndReachedThreshold={0.3}
             renderItem={({ item }) =>
@@ -202,7 +208,10 @@ export default function ResearcherChatScreen() {
         <ChatComposer
           onSend={send}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(next) => {
+            setDraft(next);
+            if (next.trim()) sendTyping();
+          }}
           placeholder={`Message ${first}…`}
           showHelp={false}
         />

@@ -61,3 +61,23 @@ export function withoutMessage(
 export function newestUnread(messages: Message[], from: Message['from']): Message | undefined {
   return [...messages].reverse().find((m) => m.from === from && m.status !== 'read');
 }
+
+/** Null when `upTo` isn't loaded, so the caller can refetch instead. */
+export function withReadUpTo(
+  data: MessagePages | undefined,
+  from: Message['from'],
+  upTo: string,
+  readAt: string
+): MessagePages | undefined | null {
+  const target = data?.pages.flatMap((p) => p.items).find((m) => m.id === upTo);
+  if (!data || !target) return null;
+  return {
+    ...data,
+    pages: data.pages.map((p) => ({
+      ...p,
+      items: p.items.map((m) =>
+        m.from === from && !m.readAt && m.sentAt <= target.sentAt ? { ...m, readAt } : m
+      ),
+    })),
+  };
+}
