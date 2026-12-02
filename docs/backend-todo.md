@@ -320,9 +320,13 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Typing only reaches a matched researcher or student; dead connections dropped after 30 seconds
 - [x] App: one connection while signed in (closed in the background, reconnects with a fresh login), messages, ticks and typing live on both sides, and checking every 5 seconds only while the connection is down
 
+### B6.2 Sending with bad signal · `feat/chat-outbox-app`
+
+- [x] No server change: phone-made ids already make a resend return the saved message, never a copy
+- [x] App: messages wait on the phone (kept if the app closes) with a clock until the server has them, go out oldest first when the connection comes back, and show "Not sent" with try again or delete when the server refuses one
+
 ### Still to do in B6
 
-- [ ] B6.2 Sending with bad signal (the app's sync queue)
 - [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
 - [ ] Models: PushToken, NotificationPreference
 - [ ] `notifications` module and `integrations/push/` (Expo)
