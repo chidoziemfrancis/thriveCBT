@@ -13,6 +13,7 @@ import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { AssessmentsModule } from './modules/assessments/assessments.module.js';
 import { AssignmentModule } from './modules/assignment/assignment.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
 import { CheckInsModule } from './modules/checkins/checkins.module.js';
 import { CopingModule } from './modules/coping/coping.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -75,6 +76,7 @@ const ACCESS_TOKEN_TTL = '15m';
     HomeworkModule,
     ResearcherModule,
     CheckInsModule,
+    ChatModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
