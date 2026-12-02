@@ -183,7 +183,8 @@ Errors: `SYNC_STALE_UPDATE` (409, an older edit arrived after a newer one; the r
 
 - New messages and read receipts also arrive live over a WebSocket at `/v1/live` (B6).
 - Risk words in a message never block it. The message is saved and sent, flagged, and the researcher gets an urgent alert.
-- The video room opens 10 minutes before the start, as in the app today.
+- Built in B5.5: `GET /v1/me/check-ins` lists booked calls that haven't finished, soonest first, and feedback can be sent once the call has started, once only, with its note encrypted.
+- The video room opens 10 minutes before the start, as in the app today (B7).
 
 Errors: `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409), `FEEDBACK_ALREADY_SENT` (409), `MESSAGE_TOO_LONG` (400, over 2,000 characters).
 
@@ -203,12 +204,12 @@ All routes need the `researcher` role and only ever return the researcher's own 
 | ------ | ------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
 | GET    | `/v1/researcher/profile`  |                                          | `{ name, title, bio, photoUrl, capacity, accepting, inviteCode }` |
 | PATCH  | `/v1/researcher/profile`  | any of `{ name, title, bio, accepting }` | same                                                              |
-| GET    | `/v1/researcher/settings` |                                          | `{ hours, notify: { messages, calls } }`                          |
+| GET    | `/v1/researcher/settings` |                                          | `{ hours, notify: { messages, calls }, timeZone }`                |
 | PUT    | `/v1/researcher/settings` | same                                     | same                                                              |
 
 - `hours`: one entry per weekday, `0` (Sunday) to `6`: `{ on, start, end }`, minutes from midnight. These are also the reply hours students see and the slots offered when booking.
 - `capacity` is set by the study lead (10), not the researcher, and the invite code never changes; `PATCH` ignores both. `photoUrl` is `null` until photos are added.
-- Settings start as weekdays 9:00 to 17:00 with both notifications on until first saved. `hours` is a list of seven `{ on, start, end }`, index 0 (Sunday) to 6.
+- Settings start as weekdays 9:00 to 17:00 in `Africa/Lagos` with both notifications on until first saved. `timeZone` (an IANA name) is where the hours are, so bookings can be checked against them. `hours` is a list of seven `{ on, start, end }`, index 0 (Sunday) to 6.
 - Built in B5.1: profile, settings and the student list.
 
 ### 4.2 Caseload and student detail
@@ -254,21 +255,23 @@ Errors: `ALERT_NOT_FOUND` (404), `ALERT_ALREADY_HANDLED` (409).
 
 ### 4.4 Check-ins and calls
 
-| Method | Path                                 | Body                                                           | Returns                                                                         |
-| ------ | ------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| GET    | `/v1/researcher/check-ins?from=&to=` |                                                                | `items`: `{ id, studentId, startsAt, durationMin, note?, weekly }`              |
-| POST   | `/v1/researcher/check-ins`           | `{ studentId, startsAt, durationMin, note?, weekly }`          | the booking                                                                     |
-| PATCH  | `/v1/researcher/check-ins/:id`       | `{ startsAt?, note? }`                                         | the booking                                                                     |
-| DELETE | `/v1/researcher/check-ins/:id`       |                                                                | `204`                                                                           |
-| POST   | `/v1/researcher/check-ins/:id/note`  | `{ attended, minutes, outcome?: "good" \| "concerns", note? }` | `204`; note text is encrypted                                                   |
-| GET    | `/v1/researcher/students/:id/calls`  |                                                                | past calls with attendance, minutes, student feedback and the researcher's note |
-| POST   | `/v1/researcher/check-ins/:id/join`  |                                                                | `{ roomUrl, token }`                                                            |
+| Method | Path                                 | Body                                                           | Returns                                                                                                                        |
+| ------ | ------------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/v1/researcher/check-ins?from=&to=` |                                                                | `items`: `{ id, studentId, studentName, startsAt, durationMin, note, weekly, noted }`; a day ago to two weeks ahead by default |
+| POST   | `/v1/researcher/check-ins`           | `{ studentId, startsAt, durationMin, note?, weekly }`          | `{ items }`: every booking made                                                                                                |
+| PATCH  | `/v1/researcher/check-ins/:id`       | `{ startsAt?, note? }`                                         | the booking                                                                                                                    |
+| DELETE | `/v1/researcher/check-ins/:id`       |                                                                | `204`                                                                                                                          |
+| POST   | `/v1/researcher/check-ins/:id/note`  | `{ attended, minutes, outcome?: "good" \| "concerns", note? }` | `204`; note text is encrypted                                                                                                  |
+| GET    | `/v1/researcher/students/:id/calls`  |                                                                | past calls with attendance, minutes, student feedback and the researcher's note                                                |
+| POST   | `/v1/researcher/check-ins/:id/join`  |                                                                | `{ roomUrl, token }`                                                                                                           |
 
-- `weekly: true` repeats the booking at the same time each week for the rest of the 8 weeks.
-- A booking must fall inside the researcher's hours and not overlap another booking.
-- Booking, moving or cancelling notifies the student.
+- Built in B5.5. `weekly: true` repeats the booking at the same time each week until the student's 8 weeks end (counted from their first consent); every week is checked, so it's all or nothing. `durationMin` is 15 to 90, 30 by default.
+- A booking must be in the future, inside the researcher's hours in their time zone, and must not overlap another call of the researcher's or the student's. Only the researcher's own students can be booked.
+- `PATCH` moves one booking; the rest of a weekly series stays. `DELETE` cancels one that hasn't started and keeps the row as a record.
+- The call note can be written once the call has started and is encrypted; writing it again replaces it.
+- Booking, moving or cancelling notifies the student (push, B6). `join` arrives with video calls in B7.
 
-Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST` (400), `CHECKIN_NOT_FOUND` (404).
+Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST` (400), `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409, a note before the call starts).
 
 ### 4.5 Chat
 
@@ -343,9 +346,9 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | B4    | HomeworkTick       | studentId and id (from the phone, from the session and date), sessionId, date, updatedAt, deletedAt, syncedAt                                                              |
 | B4    | CrisisPlanProgress | studentId, partsFilled (0-6), updatedAt, syncedAt; the plan itself stays on the phone                                                                                      |
 | B5    | AlertEvent         | alertId, actorId, type, text, at                                                                                                                                           |
-| B5    | CheckIn            | studentId, researcherId, startsAt, durationMin, note, seriesId, cancelledAt                                                                                                |
+| B5    | CheckIn            | researcherId, studentId, startsAt, durationMin, note, seriesId (weekly), cancelledAt                                                                                       |
 | B5    | CallNote           | checkInId, attended, minutes, outcome, note (encrypted)                                                                                                                    |
-| B5    | CallFeedback       | checkInId, rating, note, callSeconds                                                                                                                                       |
+| B5    | CallFeedback       | checkInId, rating, note (encrypted), callSeconds                                                                                                                           |
 | B4    | EmergencyContact   | studentId, data (name, relationship and phone, encrypted), updatedAt, deletedAt, syncedAt                                                                                  |
 | B6    | Message            | studentId, researcherId, from, text, sentAt, readAt, flagged                                                                                                               |
 | B6    | Conversation       | studentId, researcherId, followUp, researcherReadAt                                                                                                                        |

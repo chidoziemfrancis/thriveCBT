@@ -287,10 +287,16 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Fix: a user has one ResearcherSettings, not a list
 - [x] App: alerts and what's done about them come from the server; nothing is worked out or stored on the phone any more
 
+### B5.5 Check-in calls · `feat/checkins-api`
+
+- [x] CheckIn, CallNote and CallFeedback models; researcher settings gain a time zone (Lagos by default)
+- [x] Researcher: list, book (once or weekly until the 8 weeks end), move, cancel, write up a call; a student's past calls
+- [x] Inside working hours in the researcher's time zone, no overlaps, nothing in the past; notes and feedback encrypted
+- [x] Student: upcoming check-ins, and feedback once after a call
+- [ ] App: bookings, call notes and the student's next call come from the server (waiting for the go-ahead)
+
 ### Still to do in B5
 
-- [ ] Models: CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
-- [ ] Modules: `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
 
