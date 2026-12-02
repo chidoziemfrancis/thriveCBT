@@ -293,7 +293,9 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Researcher: list, book (once or weekly until the 8 weeks end), move, cancel, write up a call; a student's past calls
 - [x] Inside working hours in the researcher's time zone, no overlaps, nothing in the past; notes and feedback encrypted
 - [x] Student: upcoming check-ins, and feedback once after a call
-- [ ] App: bookings, call notes and the student's next call come from the server (waiting for the go-ahead)
+- [x] App: bookings, moving, cancelling, call notes and past calls come from the server; calls not yet written up can be written up from the call log
+- [x] App: the student's next call and their feedback come from the server; the call id goes through the lobby and call to the feedback screen
+- [x] App: researcher settings send the phone's time zone, and it is saved again when it changes
 
 ### Still to do in B5
 
