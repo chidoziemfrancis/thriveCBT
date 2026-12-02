@@ -7,13 +7,13 @@ import FeatureIcon from '@/components/icons/FeatureIcon';
 import { firstName, type ResearcherCard } from '@/features/assignment';
 import { useChat } from '@/features/chat/chatStore';
 import {
-  CheckIn,
   JOIN_EARLY_MIN,
   checkInPhase,
   countdownLabel,
+  nextCheckIn,
   whenLabel,
 } from '@/features/checkin/checkinLogic';
-import { getNextCheckIn } from '@/features/checkin/checkinStore';
+import { useMyCheckIns } from '@/features/checkin/hooks/useMyCheckIns';
 import { haptics } from '@/lib/haptics';
 import { ResearcherPhoto } from '@/features/assignment';
 import { colors, fonts, radius } from '@/theme';
@@ -33,13 +33,15 @@ function useNow() {
 export default function CheckInCard({ researcher }: { researcher: ResearcherCard | undefined }) {
   const { unread } = useChat();
   const now = useNow();
-  const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
+  const checkIns = useMyCheckIns(Boolean(researcher));
+  const checkIn = researcher ? nextCheckIn(checkIns.data ?? [], now) : null;
+  const { refetch } = checkIns;
 
-  // Reloaded on focus so the card moves to next week's slot after a call ends.
+  // Asked again on focus so a call the researcher just booked or moved shows up.
   useFocusEffect(
     useCallback(() => {
-      setCheckIn(getNextCheckIn(researcher?.id));
-    }, [researcher?.id])
+      if (researcher) void refetch();
+    }, [researcher, refetch])
   );
 
   if (!researcher) {
@@ -95,7 +97,7 @@ export default function CheckInCard({ researcher }: { researcher: ResearcherCard
             disabled={!joinable}
             onPress={() => {
               haptics.tap();
-              router.push('/call/lobby');
+              router.push({ pathname: '/call/lobby', params: { checkInId: checkIn.id } });
             }}
             style={({ pressed }) => [
               styles.action,
@@ -131,7 +133,9 @@ export default function CheckInCard({ researcher }: { researcher: ResearcherCard
       {__DEV__ && checkIn && !joinable && (
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/call/lobby')}
+          onPress={() =>
+            router.push({ pathname: '/call/lobby', params: { checkInId: checkIn.id } })
+          }
           style={styles.devLink}
           hitSlop={8}
         >

@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -43,6 +43,7 @@ function PermissionAsk({ canAskAgain, onAllow }: { canAskAgain: boolean; onAllow
 }
 
 export default function CallLobbyScreen() {
+  const { checkInId = '' } = useLocalSearchParams<{ checkInId?: string }>();
   const [camera, requestCamera] = useCameraPermissions();
   const [microphone, requestMicrophone] = useMicrophonePermissions();
   const [micOn, setMicOn] = useState(true);
@@ -75,7 +76,7 @@ export default function CallLobbyScreen() {
           onPress={() =>
             router.replace({
               pathname: '/call/live',
-              params: { mic: micOn ? '1' : '0', cam: camOn ? '1' : '0' },
+              params: { checkInId, mic: micOn ? '1' : '0', cam: camOn ? '1' : '0' },
             })
           }
         >

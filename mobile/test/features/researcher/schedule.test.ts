@@ -1,26 +1,15 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import type { Call } from '@/features/researcher/caseload';
 import {
   DEFAULT_HOURS,
-  REPEAT_WEEKS,
-  allCalls,
   bookableDays,
   hoursSummary,
   dayLabel,
-  expandBookings,
+  openCalls,
   slotsForDay,
   upcomingByDay,
 } from '@/features/researcher/schedule';
-
-const mockMemory = new Map<string, unknown>();
-jest.mock('@/lib/storage', () => ({
-  readJson: (key: string, fallback: unknown) =>
-    mockMemory.has(key) ? mockMemory.get(key) : fallback,
-  writeJson: (key: string, value: unknown) => mockMemory.set(key, value),
-}));
-
-beforeEach(() => mockMemory.clear());
 
 // Tuesday 3 November 2026, 1pm.
 const now = new Date(2026, 10, 3, 13, 0);
@@ -34,44 +23,32 @@ function call(id: string, day: number, hour: number, minute = 0): Call {
   };
 }
 
-describe('expandBookings', () => {
-  const booking = {
-    id: 'b1',
+describe('openCalls', () => {
+  const server = (id: string, day: number, noted = false) => ({
+    id,
     studentId: 's1',
-    startsAt: new Date(2026, 10, 5, 14).toISOString(),
+    studentName: 'Tolu',
+    startsAt: new Date(2026, 10, day, 10).toISOString(),
     durationMin: 30,
-    note: 'How did week 2 go?',
-  };
-
-  it('turns a weekly booking into one call a week, same time', () => {
-    const calls = expandBookings([{ ...booking, weekly: true }]);
-    expect(calls).toHaveLength(REPEAT_WEEKS);
-    expect(calls.map((c) => new Date(c.startsAt).getDate()).slice(0, 3)).toEqual([5, 12, 19]);
-    expect(calls.every((c) => new Date(c.startsAt).getHours() === 14)).toBe(true);
-    expect(new Set(calls.map((c) => c.id)).size).toBe(REPEAT_WEEKS);
-    expect(calls[0].note).toBe('How did week 2 go?');
+    note: null,
+    weekly: true,
+    noted,
   });
 
-  it('keeps a one-off booking as a single call', () => {
-    expect(expandBookings([{ ...booking, weekly: false }])).toHaveLength(1);
+  it('keeps calls not yet written up, soonest first, in the shape the screens use', () => {
+    const calls = openCalls([server('later', 6), server('done', 2, true), server('soon', 4)]);
+    expect(calls.map((c) => c.id)).toEqual(['soon', 'later']);
+    expect(calls[0]).toEqual({
+      id: 'soon',
+      studentId: 's1',
+      startsAt: server('soon', 4).startsAt,
+      durationMin: 30,
+      weekly: true,
+    });
   });
-});
 
-describe('allCalls', () => {
-  it('merges booked calls with existing ones, drops cancelled ones, and sorts by time', () => {
-    const existing = [call('late', 6, 15), call('gone', 4, 9)];
-    const booked = [
-      {
-        id: 'b1',
-        studentId: 's2',
-        startsAt: call('x', 5, 10).startsAt,
-        durationMin: 30,
-        weekly: false,
-      },
-    ];
-    expect(
-      allCalls(existing, booked, ['gone']).map((c) => c.studentId + c.startsAt.slice(8, 10))
-    ).toEqual(['s2' + booked[0].startsAt.slice(8, 10), 's1' + existing[0].startsAt.slice(8, 10)]);
+  it('keeps the researcher’s note for the student', () => {
+    expect(openCalls([{ ...server('a', 5), note: 'Week 2' }])[0].note).toBe('Week 2');
   });
 });
 
@@ -126,25 +103,6 @@ describe('dayLabel', () => {
     expect(dayLabel(new Date(2026, 10, 3, 18), now)).toBe('Today');
     expect(dayLabel(new Date(2026, 10, 4, 9), now)).toBe('Tomorrow');
     expect(dayLabel(new Date(2026, 10, 6, 9), now)).not.toMatch(/Today|Tomorrow/);
-  });
-});
-
-describe('schedule store', () => {
-  it('saves bookings and cancellations', () => {
-    jest.isolateModules(() => {
-      const store =
-        require('@/features/researcher/scheduleStore') as typeof import('@/features/researcher/scheduleStore');
-      const booking = store.addBooking(
-        { studentId: 's1', startsAt: call('x', 5, 10).startsAt, durationMin: 30, weekly: true },
-        now
-      );
-      store.cancelCall('seed-s1');
-      store.cancelCall('seed-s1');
-      expect(mockMemory.get('researcher_schedule')).toEqual({
-        bookings: [booking],
-        cancelled: ['seed-s1'],
-      });
-    });
   });
 });
 

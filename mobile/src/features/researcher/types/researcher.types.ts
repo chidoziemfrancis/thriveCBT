@@ -31,3 +31,13 @@ export type ServerAlert = ResponseOf<'/v1/researcher/alerts', 'get'>['items'][nu
 export type ServerAlertDetail = ResponseOf<'/v1/researcher/alerts/{id}', 'get'>;
 export type ServerAlertEvent = ServerAlertDetail['events'][number];
 export type AlertEventBody = BodyOf<'/v1/researcher/alerts/{id}/events', 'post'>;
+
+export type ServerCheckIn = ResponseOf<'/v1/researcher/check-ins', 'get'>['items'][number];
+export type BookCheckInBody = BodyOf<'/v1/researcher/check-ins', 'post'>;
+export type BookingResult = ResponseOf<'/v1/researcher/check-ins', 'post', 201>;
+export type MoveCheckInBody = BodyOf<'/v1/researcher/check-ins/{id}', 'patch'>;
+export type CallNoteBody = BodyOf<'/v1/researcher/check-ins/{id}/note', 'post'>;
+export type ServerPastCall = ResponseOf<
+  '/v1/researcher/students/{id}/calls',
+  'get'
+>['items'][number];

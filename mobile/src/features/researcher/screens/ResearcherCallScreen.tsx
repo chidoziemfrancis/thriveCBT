@@ -7,7 +7,7 @@ import Screen from '@/components/ui/Screen';
 import { initials } from '@/features/assignment';
 import CallView, { CALL_AVATAR } from '@/features/checkin/components/CallView';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
-import { useResearcher } from '@/features/researcher/useResearcher';
+import { useCall } from '@/features/researcher/hooks/useCall';
 import { colors, fonts, radius, type } from '@/theme';
 
 // Demo only: the student "joins" a moment after the researcher, as they would from the lobby.
@@ -15,9 +15,7 @@ const DEMO_JOIN_MS = 4000;
 
 export default function ResearcherCallScreen() {
   const { callId } = useLocalSearchParams<{ callId: string }>();
-  const { researcher, students, calls } = useResearcher();
-  const [call] = useState(() => calls.find((c) => c.id === callId));
-  const student = call && students.find((s) => s.id === call.studentId);
+  const { researcher, call, student } = useCall(callId);
   const [joined, setJoined] = useState(false);
 
   useEffect(() => {

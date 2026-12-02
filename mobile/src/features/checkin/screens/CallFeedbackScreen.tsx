@@ -9,30 +9,53 @@ import Screen from '@/components/ui/Screen';
 import TextField from '@/components/ui/TextField';
 import { firstName, getMyResearcher } from '@/features/assignment';
 import { formatDuration } from '@/features/checkin/checkinLogic';
-import { completeCheckIn, getNextCheckIn } from '@/features/checkin/checkinStore';
+import { useSendCallFeedback } from '@/features/checkin/hooks/useMyCheckIns';
 import MoodFace from '@/features/mood/components/MoodFace';
 import { MOODS } from '@/features/mood/constants/moods';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
+const NOTHING_TO_SAVE = ['FEEDBACK_ALREADY_SENT', 'CHECKIN_NOT_OPEN'];
+
 export default function CallFeedbackScreen() {
-  const { seconds: secondsParam = '0' } = useLocalSearchParams<{ seconds?: string }>();
+  const { checkInId, seconds: secondsParam = '0' } = useLocalSearchParams<{
+    checkInId?: string;
+    seconds?: string;
+  }>();
   const seconds = Number(secondsParam) || 0;
   const [rating, setRating] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [researcher] = useState(() => getMyResearcher());
+  const send = useSendCallFeedback();
+  // Already sent, or a test call before the real one starts: nothing more to save.
+  const failed = send.error && !NOTHING_TO_SAVE.includes(send.error.code) ? send.error : null;
 
-  function finish(withRating: number | null) {
-    const checkIn = getNextCheckIn(researcher?.id);
-    if (checkIn) {
-      completeCheckIn(checkIn, {
-        rating: withRating,
-        note: note.trim() || undefined,
-        callSeconds: seconds,
-      });
-    }
+  function done(withRating: number | null) {
     if (withRating !== null) haptics.success();
     router.replace('/dashboard');
+  }
+
+  function finish(withRating: number | null) {
+    if (send.isPending) return;
+    const text = note.trim();
+    // Skipping still sends how long the call lasted, so the team knows it happened.
+    if (!checkInId) return done(withRating);
+    send.mutate(
+      {
+        checkInId,
+        body: {
+          rating: withRating,
+          callSeconds: Math.min(4 * 60 * 60, Math.max(0, Math.round(seconds))),
+          ...(text ? { note: text } : {}),
+        },
+      },
+      {
+        onSuccess: () => done(withRating),
+        onError: (error) => {
+          if (NOTHING_TO_SAVE.includes(error.code)) done(withRating);
+        },
+      }
+    );
   }
 
   const name = researcher ? firstName(researcher.name) : 'your researcher';
@@ -41,7 +64,12 @@ export default function CallFeedbackScreen() {
     <Screen
       footer={
         <>
-          <Button disabled={rating === null} onPress={() => finish(rating)}>
+          {failed && <Text style={styles.error}>{failed.message}</Text>}
+          <Button
+            disabled={rating === null}
+            loading={send.isPending}
+            onPress={() => finish(rating)}
+          >
             Done
           </Button>
           <Button variant="ghost" onPress={() => finish(null)}>
@@ -96,6 +124,7 @@ export default function CallFeedbackScreen() {
           onChangeText={setNote}
           placeholder="What helped, or what could be better"
           multiline
+          maxLength={1000}
           style={styles.note}
         />
       </View>
@@ -118,5 +147,6 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   faceLabel: { fontFamily: fonts.bold, fontSize: 12, color: colors.inkMuted },
+  error: { fontFamily: fonts.bold, fontSize: 13, color: colors.danger, textAlign: 'center' },
   note: { height: 100, paddingTop: 14, textAlignVertical: 'top' },
 });

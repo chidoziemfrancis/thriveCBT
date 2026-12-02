@@ -7,7 +7,7 @@ import type { CaseloadStudent } from '../caseload';
 import type { CaseloadItem } from '../types/researcher.types';
 import { toCaseloadStudent } from '../utils/toCaseloadStudent';
 
-const PARTS = ['summary', 'phq9', 'epqr', 'moods', 'sessions'] as const;
+const PARTS = ['summary', 'phq9', 'epqr', 'moods', 'sessions', 'calls'] as const;
 
 const fetchPart = {
   summary: researcherService.getSummary,
@@ -15,6 +15,7 @@ const fetchPart = {
   epqr: researcherService.getEpqr,
   moods: researcherService.getMoods,
   sessions: researcherService.getSessions,
+  calls: researcherService.getPastCalls,
 };
 
 export type CaseloadState = {
@@ -25,8 +26,8 @@ export type CaseloadState = {
 };
 
 /**
- * The researcher's real students, each filled in with their summary, PHQ-9s, EPQ-R, moods and
- * sessions, so every researcher screen (home, alerts, the student list and details) shows the
+ * The researcher's real students, each filled in with their summary, PHQ-9s, EPQ-R, moods,
+ * sessions and past calls, so every researcher screen (home, alerts, the student list and details) shows the
  * same people.
  */
 export function useCaseload(): CaseloadState {
@@ -48,7 +49,7 @@ export function useCaseload(): CaseloadState {
   const ready = list.isSuccess && parts.every((p) => p.isSuccess);
   const students = ready
     ? ids.map((id, i) => {
-        const [summary, phq9, epqr, moods, sessions] = parts
+        const [summary, phq9, epqr, moods, sessions, calls] = parts
           .slice(i * PARTS.length, (i + 1) * PARTS.length)
           .map((p) => p.data);
         return toCaseloadStudent({
@@ -57,6 +58,7 @@ export function useCaseload(): CaseloadState {
           epqr,
           moods,
           sessions,
+          calls,
         } as Parameters<typeof toCaseloadStudent>[0]);
       })
     : [];

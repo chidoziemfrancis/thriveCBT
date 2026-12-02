@@ -94,14 +94,18 @@ export default function StudentCallsScreen() {
       ) : (
         student.pastCalls.map((call, i) => {
           const rating = call.feedback?.rating;
-          const label = call.attended
-            ? `${when(call.startsAt)}, ${call.minutes} minutes`
-            : `${when(call.startsAt)}, missed`;
+          const unwritten = call.attended === null;
+          const missed = call.attended === false;
+          const label = unwritten
+            ? `${when(call.startsAt)}, not written up yet`
+            : call.attended
+              ? `${when(call.startsAt)}, ${call.minutes} minutes`
+              : `${when(call.startsAt)}, missed`;
           return (
             <View
-              key={call.startsAt}
+              key={call.id ?? call.startsAt}
               style={[styles.row, i > 0 && styles.divider]}
-              accessible
+              accessible={!unwritten}
               accessibilityLabel={[
                 label,
                 call.feedback?.note && `${first} said: ${call.feedback.note}`,
@@ -111,12 +115,36 @@ export default function StudentCallsScreen() {
                 .filter(Boolean)
                 .join('. ')}
             >
-              <CallIcon missed={!call.attended} />
+              <CallIcon missed={missed} />
               <View style={styles.text}>
                 <Text style={styles.when}>{when(call.startsAt)}</Text>
-                <Text style={[styles.detail, !call.attended && styles.missed]}>
-                  {call.attended ? `${call.minutes} min` : 'Missed'}
+                <Text style={[styles.detail, missed && styles.missed]}>
+                  {unwritten
+                    ? 'Not written up yet'
+                    : call.attended
+                      ? `${call.minutes} min`
+                      : 'Missed'}
                 </Text>
+                {unwritten && call.id && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Write up the call on ${when(call.startsAt)}`}
+                    hitSlop={8}
+                    onPress={() => {
+                      haptics.tick();
+                      router.push({
+                        pathname: '/researcher/call/[callId]/note',
+                        params: {
+                          callId: call.id!,
+                          joined: '1',
+                          seconds: String((call.durationMin ?? 0) * 60),
+                        },
+                      });
+                    }}
+                  >
+                    <Text style={styles.writeUp}>Write it up</Text>
+                  </Pressable>
+                )}
                 {call.feedback?.note && <Text style={styles.note}>“{call.feedback.note}”</Text>}
                 {call.researcherNote && (
                   <View style={styles.yours}>
@@ -177,6 +205,7 @@ const styles = StyleSheet.create({
   when: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   detail: { fontFamily: fonts.medium, fontSize: 13, color: colors.inkMuted },
   missed: { fontFamily: fonts.bold, color: colors.danger },
+  writeUp: { marginTop: 4, fontFamily: fonts.bold, fontSize: 14, color: colors.primary },
   note: {
     marginTop: 4,
     fontFamily: fonts.regular,

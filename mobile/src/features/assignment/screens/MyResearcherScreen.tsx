@@ -9,7 +9,7 @@ import Button from '@/components/ui/Button';
 import Screen from '@/components/ui/Screen';
 import { REPLY_HOURS } from '@/features/chat/chatLogic';
 import { checkInPhase, countdownLabel, whenLabel } from '@/features/checkin/checkinLogic';
-import { getNextCheckIn } from '@/features/checkin/checkinStore';
+import { useNextCheckIn } from '@/features/checkin/hooks/useMyCheckIns';
 import { haptics } from '@/lib/haptics';
 import ResearcherPhoto from '../components/ResearcherPhoto';
 import { getMyResearcher } from '../store/assignmentStore';
@@ -27,6 +27,7 @@ export default function MyResearcherScreen() {
   useFocusEffect(useCallback(() => setNow(new Date()), []));
 
   const researcher = getMyResearcher();
+  const checkIn = useNextCheckIn(Boolean(researcher), now);
 
   if (!researcher) {
     return (
@@ -40,7 +41,6 @@ export default function MyResearcherScreen() {
   }
 
   const name = firstName(researcher.name);
-  const checkIn = getNextCheckIn(researcher.id, now);
   const joinable = checkIn !== null && checkInPhase(checkIn, now) === 'joinable';
 
   return (
@@ -78,7 +78,7 @@ export default function MyResearcherScreen() {
         disabled={!joinable}
         onPress={() => {
           haptics.tap();
-          router.push('/call/lobby');
+          if (checkIn) router.push({ pathname: '/call/lobby', params: { checkInId: checkIn.id } });
         }}
         style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
       >

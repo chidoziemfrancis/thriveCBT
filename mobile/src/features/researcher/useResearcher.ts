@@ -5,22 +5,20 @@ import type { Researcher } from '@/features/researcher/types/researcher.types';
 import { useSessionStore } from '@/stores/session.store';
 
 import { toStudentAlerts } from './alerts';
-import { withLoggedCalls } from './callLog';
-import { useCallLog } from './callLogStore';
 import { useAlertList } from './hooks/useAlerts';
 import { useCaseload } from './hooks/useCaseload';
+import { useCheckIns } from './hooks/useCheckIns';
 import {
   DEFAULT_SETTINGS,
   useResearcherProfile,
   useResearcherSettings,
 } from './hooks/useResearcherAccount';
-import { allCalls } from './schedule';
-import { useSchedule } from './scheduleStore';
+import { openCalls } from './schedule';
 
 /**
- * Everything the researcher screens show: their own profile and settings and their real students
- * and their alerts from the server, plus calls booked on this phone until calls move to the server
- * (B5.5). "Now" is refreshed on focus so "today" stays current.
+ * Everything the researcher screens show, all from the server: their own profile and settings,
+ * their students, their booked calls and their alerts. "Now" is refreshed on focus so "today"
+ * stays current.
  */
 export function useResearcher() {
   const [now, setNow] = useState(() => new Date());
@@ -29,10 +27,8 @@ export function useResearcher() {
   const profile = useResearcherProfile();
   const settings = useResearcherSettings().data ?? DEFAULT_SETTINGS;
   const caseload = useCaseload();
-  const { bookings, cancelled } = useSchedule();
+  const checkIns = useCheckIns();
   const alertList = useAlertList();
-  const callLog = useCallLog();
-  const records = Object.values(callLog);
 
   const researcher: Researcher | null =
     profile.data && userId
@@ -52,22 +48,16 @@ export function useResearcher() {
     researcher,
     settings,
     now,
-    isLoading: profile.isLoading || caseload.isLoading,
-    error: profile.error ?? caseload.error,
+    isLoading: profile.isLoading || caseload.isLoading || checkIns.isLoading,
+    error: profile.error ?? caseload.error ?? checkIns.error,
     refetch: () => {
       void profile.refetch();
       void alertList.refetch();
+      void checkIns.refetch();
       caseload.refetch();
     },
-    students: caseload.students.map((s) => ({
-      ...s,
-      pastCalls: withLoggedCalls(
-        s.pastCalls,
-        records.filter((r) => r.studentId === s.id)
-      ),
-    })),
-    // A call with a note has happened, so it leaves the upcoming list.
-    calls: allCalls([], bookings, cancelled).filter((c) => !callLog[c.id]),
+    students: caseload.students,
+    calls: openCalls(checkIns.data ?? []),
     alerts: toStudentAlerts(alertList.data ?? [], caseload.students),
   };
 }

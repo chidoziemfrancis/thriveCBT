@@ -5,9 +5,9 @@ import {
   checkInPhase,
   countdownLabel,
   formatDuration,
-  rollForward,
+  nextCheckIn,
 } from '@/features/checkin/checkinLogic';
-import { completeCheckIn, getNextCheckIn } from '@/features/checkin/checkinStore';
+import { getCheckInHistory, recordFeedbackSent } from '@/features/checkin/store/feedbackHistory';
 
 const mockMemory = new Map<string, unknown>();
 jest.mock('@/lib/storage', () => ({
@@ -22,7 +22,6 @@ beforeEach(() => mockMemory.clear());
 const start = new Date(2026, 9, 29, 16, 0);
 const checkIn: CheckIn = {
   id: 'c1',
-  researcherId: 'r-tunde',
   startsAt: start.toISOString(),
   durationMin: 30,
 };
@@ -38,24 +37,25 @@ describe('checkInPhase', () => {
   });
 });
 
-describe('rollForward', () => {
-  it('leaves an upcoming or joinable check-in alone', () => {
-    expect(rollForward(checkIn, at(-60))).toBe(checkIn);
-    expect(rollForward(checkIn, at(10))).toBe(checkIn);
+describe('nextCheckIn', () => {
+  const week = (n: number): CheckIn => ({
+    ...checkIn,
+    id: `c${n}`,
+    startsAt: at(n * 7 * 24 * 60).toISOString(),
   });
 
-  it('moves a missed check-in to the same time next week', () => {
-    const next = rollForward(checkIn, at(31));
-    expect(new Date(next.startsAt).getTime() - start.getTime()).toBe(7 * 24 * 60 * 60 * 1000);
-    expect(next.id).not.toBe(checkIn.id);
+  it('picks the soonest call that hasn’t ended, in any order', () => {
+    expect(nextCheckIn([week(2), week(0), week(1)], at(-60))?.id).toBe('c0');
+    expect(nextCheckIn([week(1), week(0)], at(31))?.id).toBe('c1');
   });
 
-  it('skips every week that has already passed', () => {
-    const threeWeeksLater = at(3 * 7 * 24 * 60 + 60);
-    const next = rollForward(checkIn, threeWeeksLater);
-    expect(checkInPhase(next, threeWeeksLater)).toBe('upcoming');
-    expect(new Date(next.startsAt).getDay()).toBe(start.getDay());
-    expect(new Date(next.startsAt).getHours()).toBe(16);
+  it('keeps a call that is happening now', () => {
+    expect(nextCheckIn([week(0), week(1)], at(20))?.id).toBe('c0');
+  });
+
+  it('is null when nothing is booked', () => {
+    expect(nextCheckIn([], at(0))).toBeNull();
+    expect(nextCheckIn([week(0)], at(31))).toBeNull();
   });
 });
 
@@ -77,40 +77,16 @@ describe('formatDuration', () => {
   });
 });
 
-describe('mock check-in schedule', () => {
-  it('has no check-in until a researcher is assigned', () => {
-    expect(getNextCheckIn(undefined)).toBeNull();
+describe('feedback history', () => {
+  it('remembers each call once', () => {
+    recordFeedbackSent('c1');
+    recordFeedbackSent('c1');
+    recordFeedbackSent('c2');
+    expect(getCheckInHistory()).toEqual(['c1', 'c2']);
   });
 
-  it('creates one a few minutes out, so it can be joined right away, and keeps it', () => {
-    const now = new Date(2026, 9, 29, 9, 0);
-    const first = getNextCheckIn('r-tunde', now);
-    expect(first && checkInPhase(first, now)).toBe('joinable');
-    expect(getNextCheckIn('r-tunde', new Date(2026, 9, 29, 9, 2))).toEqual(first);
-  });
-
-  it('rolls a missed mock check-in forward instead of staying stuck', () => {
-    const first = getNextCheckIn('r-tunde', new Date(2026, 9, 29, 9, 0))!;
-    const later = new Date(2026, 9, 30, 12, 0);
-    const next = getNextCheckIn('r-tunde', later)!;
-    expect(checkInPhase(next, later)).toBe('upcoming');
-    expect(new Date(next.startsAt).getTime() - new Date(first.startsAt).getTime()).toBe(
-      7 * 24 * 60 * 60 * 1000
-    );
-  });
-
-  it('books the same slot next week after the call, and keeps the feedback', () => {
-    const first = getNextCheckIn('r-tunde', new Date(2026, 9, 29, 9, 0))!;
-    completeCheckIn(first, { rating: 3, callSeconds: 1200 }, new Date(2026, 9, 29, 9, 30));
-
-    // Read back the same day, so the rule that rolls missed calls forward doesn't kick in.
-    const next = getNextCheckIn('r-tunde', new Date(2026, 9, 29, 10, 0))!;
-    expect(new Date(next.startsAt).getTime() - new Date(first.startsAt).getTime()).toBe(
-      7 * 24 * 60 * 60 * 1000
-    );
-    expect(next.id).not.toBe(first.id);
-    expect(mockMemory.get('checkin_feedback')).toEqual([
-      expect.objectContaining({ checkInId: first.id, rating: 3, callSeconds: 1200 }),
-    ]);
+  it('reads what older versions saved', () => {
+    mockMemory.set('checkin_feedback', [{ checkInId: 'old', rating: 3, callSeconds: 60 }]);
+    expect(getCheckInHistory()).toEqual(['old']);
   });
 });

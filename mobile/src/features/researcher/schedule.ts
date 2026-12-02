@@ -1,12 +1,11 @@
 import type { Call } from './caseload';
 import { callState } from './todayLogic';
+import type { ServerCheckIn } from './types/researcher.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const CALL_MINUTES = 30;
 export const BOOK_DAYS_AHEAD = 14;
-// Covers the whole 8-week programme.
-export const REPEAT_WEEKS = 8;
 
 /** Minutes from midnight. */
 export type DayHours = { on: boolean; start: number; end: number };
@@ -50,47 +49,27 @@ export function hoursSummary(hours: WeeklyHours): string {
   return same ? `${days} · ${timeLabel(first.start)}–${timeLabel(first.end)}` : `${days} · Varies`;
 }
 
-export type Booking = {
-  id: string;
-  studentId: string;
-  startsAt: string;
-  durationMin: number;
-  weekly: boolean;
-  note?: string;
-};
-
 function dayStart(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-export function expandBookings(bookings: Booking[]): Call[] {
-  return bookings.flatMap((b) => {
-    const count = b.weekly ? REPEAT_WEEKS : 1;
-    return Array.from({ length: count }, (_, i) => {
-      const start = new Date(b.startsAt);
-      const startsAt = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate() + i * 7,
-        start.getHours(),
-        start.getMinutes()
-      ).toISOString();
-      return {
-        id: `${b.id}@${startsAt}`,
-        studentId: b.studentId,
-        startsAt,
-        durationMin: b.durationMin,
-        note: b.note,
-        weekly: b.weekly,
-      };
-    });
-  });
+/** A booked call from the server in the shape the call screens use. */
+export function toCall(checkIn: ServerCheckIn): Call {
+  return {
+    id: checkIn.id,
+    studentId: checkIn.studentId,
+    startsAt: checkIn.startsAt,
+    durationMin: checkIn.durationMin,
+    weekly: checkIn.weekly,
+    ...(checkIn.note ? { note: checkIn.note } : {}),
+  };
 }
 
-export function allCalls(existing: Call[], bookings: Booking[], cancelled: string[]): Call[] {
-  const removed = new Set(cancelled);
-  return [...existing, ...expandBookings(bookings)]
-    .filter((c) => !removed.has(c.id))
+/** Calls still to come or still to write up, soonest first; a call with a note has happened. */
+export function openCalls(checkIns: ServerCheckIn[]): Call[] {
+  return checkIns
+    .filter((c) => !c.noted)
+    .map(toCall)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
 

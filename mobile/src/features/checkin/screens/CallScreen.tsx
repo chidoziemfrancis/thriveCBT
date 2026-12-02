@@ -9,7 +9,7 @@ import { getOnboardingData } from '@/features/onboarding/onboardingStore';
 import { colors, fonts, radius } from '@/theme';
 
 export default function CallScreen() {
-  const params = useLocalSearchParams<{ mic?: string; cam?: string }>();
+  const params = useLocalSearchParams<{ checkInId?: string; mic?: string; cam?: string }>();
   const [{ researcher, studentName }] = useState(() => ({
     researcher: getMyResearcher(),
     studentName: getOnboardingData().name ?? '',
@@ -24,7 +24,10 @@ export default function CallScreen() {
       micStartsOn={params.mic !== '0'}
       camStartsOn={params.cam !== '0'}
       onEnd={(seconds) =>
-        router.replace({ pathname: '/call/feedback', params: { seconds: String(seconds) } })
+        router.replace({
+          pathname: '/call/feedback',
+          params: { checkInId: params.checkInId ?? '', seconds: String(seconds) },
+        })
       }
       topRight={
         <Pressable

@@ -4,13 +4,19 @@ import { toApiError } from '@/lib/api-error';
 
 import type {
   AlertEventBody,
+  BookCheckInBody,
+  BookingResult,
+  CallNoteBody,
   CaseloadItem,
+  MoveCheckInBody,
   ResearcherProfile,
   ResearcherProfileUpdate,
   ResearcherSettings,
   ServerAlert,
   ServerAlertDetail,
   ServerAlertEvent,
+  ServerCheckIn,
+  ServerPastCall,
   StudentEmergencyContact,
   StudentEpqr,
   StudentMoods,
@@ -27,7 +33,11 @@ export const researcherKeys = {
   student: (id: string, part: string) => [...researcherKeys.students(), id, part] as const,
   alerts: () => [...researcherKeys.all, 'alerts'] as const,
   alert: (id: string) => [...researcherKeys.alerts(), id] as const,
+  checkIns: () => [...researcherKeys.all, 'check-ins'] as const,
 };
+
+const checkIn = (id: string, part = '') =>
+  `/researcher/check-ins/${encodeURIComponent(id)}${part ? `/${part}` : ''}`;
 
 const student = (id: string, part = '') =>
   `/researcher/students/${encodeURIComponent(id)}${part ? `/${part}` : ''}`;
@@ -68,4 +78,17 @@ export const researcherService = {
       .then((r) => r.data),
   getSessions: (id: string) =>
     api.get<StudentSessions>(student(id, 'sessions')).then((r) => r.data.items),
+  getPastCalls: (id: string) =>
+    api.get<{ items: ServerPastCall[] }>(student(id, 'calls')).then((r) => r.data.items),
+  /** Booked calls from yesterday to two weeks ahead, the window the call screens show. */
+  listCheckIns: () =>
+    api.get<{ items: ServerCheckIn[] }>('/researcher/check-ins').then((r) => r.data.items),
+  /** A weekly booking comes back as every week's call. */
+  bookCheckIn: (body: BookCheckInBody) =>
+    api.post<BookingResult>('/researcher/check-ins', body).then((r) => r.data.items),
+  moveCheckIn: (id: string, body: MoveCheckInBody) =>
+    api.patch<ServerCheckIn>(checkIn(id), body).then((r) => r.data),
+  cancelCheckIn: (id: string) => api.delete(checkIn(id)).then(() => undefined),
+  saveCallNote: (id: string, body: CallNoteBody) =>
+    api.post(checkIn(id, 'note'), body).then(() => undefined),
 };

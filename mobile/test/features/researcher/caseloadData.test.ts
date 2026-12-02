@@ -64,6 +64,7 @@ describe('toCaseloadStudent', () => {
           updatedAt: 'x',
         },
       ],
+      calls: [],
     });
     expect(student).toEqual({
       id: 'kemi',
@@ -90,6 +91,7 @@ describe('toCaseloadStudent', () => {
       epqr: null,
       moods: [],
       sessions: [],
+      calls: [],
     });
     expect(student).toMatchObject({
       name: 'Student',

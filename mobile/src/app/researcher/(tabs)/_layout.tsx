@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatIcon, HomeIcon, UsersIcon } from '@/components/icons';
+import { useKeepTimeZone } from '@/features/researcher/hooks/useResearcherAccount';
 import { inboxRows } from '@/features/researcher/messagesLogic';
 import { useResearcherChat } from '@/features/researcher/researcherChatStore';
 import { useResearcher } from '@/features/researcher/useResearcher';
@@ -14,6 +15,8 @@ const TAB_BAR_HEIGHT = 60;
 export default function ResearcherTabsLayout() {
   const insets = useSafeAreaInsets();
   const { students } = useResearcher();
+  // The tabs stay mounted while the researcher is signed in, so this runs once for the session.
+  useKeepTimeZone();
   const chat = useResearcherChat();
   const unread = inboxRows(students, chat).reduce((sum, row) => sum + row.unread, 0);
 
