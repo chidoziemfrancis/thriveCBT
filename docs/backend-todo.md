@@ -318,7 +318,7 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] WebSocket at `/v1/live`, signed in with the access token when it connects
 - [x] New messages, read ticks and typing pushed at once to both people, on every phone they use
 - [x] Typing only reaches a matched researcher or student; dead connections dropped after 30 seconds
-- [ ] App: connect while signed in, show messages, ticks and typing live, and fall back to checking every 5 seconds if the connection drops (waiting for the go-ahead)
+- [x] App: one connection while signed in (closed in the background, reconnects with a fresh login), messages, ticks and typing live on both sides, and checking every 5 seconds only while the connection is down
 
 ### Still to do in B6
 
