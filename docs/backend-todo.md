@@ -313,16 +313,21 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Sending the same id twice never makes a second copy
 - [x] App: chat on both sides from the server, checked every 5 seconds while open (live in B6.3); the fake replies and phone-only researcher chat are gone
 
+### B6.3 Live chat · `feat/live-chat`
+
+- [x] WebSocket at `/v1/live`, signed in with the access token when it connects
+- [x] New messages, read ticks and typing pushed at once to both people, on every phone they use
+- [x] Typing only reaches a matched researcher or student; dead connections dropped after 30 seconds
+- [ ] App: connect while signed in, show messages, ticks and typing live, and fall back to checking every 5 seconds if the connection drops (waiting for the go-ahead)
+
 ### Still to do in B6
 
-- [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
-
 - [ ] B6.2 Sending with bad signal (the app's sync queue)
-- [ ] B6.3 Live chat over a WebSocket: new messages, read ticks, typing
+- [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
 - [ ] Models: PushToken, NotificationPreference
 - [ ] `notifications` module and `integrations/push/` (Expo)
 - [ ] `src/jobs/`: daily reminders, inactivity alerts, token cleanup
-- [ ] App: chat, push sign-up, reminders switched over
+- [ ] App: push sign-up, reminders switched over
 
 ## B7 Launch · `feat/launch`
 

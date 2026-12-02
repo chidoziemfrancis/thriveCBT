@@ -182,7 +182,11 @@ Errors: `SYNC_STALE_UPDATE` (409, an older edit arrived after a newer one; the r
 | POST   | `/v1/me/check-ins/:id/join`     |                                                | `{ roomUrl, token }` for the video call                                                               |
 
 - Built in B6.1: messages come 50 at a time, oldest first within the page; `hasMore` says older ones exist, fetched with `before` set to the first id. The phone makes each message id, so sending the same id again returns the saved message instead of a second copy (another person's id gives `MESSAGE_ID_TAKEN`). Text is encrypted at rest. Before matching, the list is empty and sending gives `CHAT_NO_RESEARCHER`. `read` marks the other person's messages up to and including `upTo`.
-- New messages and read receipts also arrive live over a WebSocket at `/v1/live` (B6.3).
+- New messages, read receipts and typing arrive live over a WebSocket at `/v1/live` (built in B6.3):
+  - Connect with the access token in an `Authorization: Bearer` header, or `?token=` where headers can't be set. A bad or expired token, a suspended or withdrawn account, or a student without consent is closed with code `4401`; reconnect with a fresh token.
+  - Frames are JSON `{ event, data }`. The server sends `ready` `{ userId }`, `message` `{ studentId, message }`, `read` `{ studentId, reader, upTo, readAt }` and `typing` `{ studentId, from }`.
+  - The phone sends only `typing`: a student sends `{}`, a researcher `{ studentId }`. It goes to the other person only if they are matched.
+  - Messages are still sent over HTTP, so nothing is lost if the socket drops. Both people get each message and read receipt, on every phone they're connected from. The server pings every 30 seconds and drops phones that don't answer.
 - Risk words in a message never block it. The message is saved and sent, flagged, and the researcher gets an urgent alert. The alert says only to open the chat; the words stay in the encrypted message.
 - Built in B5.5: `GET /v1/me/check-ins` lists booked calls that haven't finished, soonest first, and feedback can be sent once the call has started, once only, with its note encrypted.
 - The video room opens 10 minutes before the start, as in the app today (B7).
