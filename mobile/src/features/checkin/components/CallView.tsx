@@ -63,6 +63,12 @@ export default function CallView({
   selfInitials,
   micStartsOn = true,
   camStartsOn = true,
+  remoteVideo,
+  remoteVideoOn = false,
+  selfVideo,
+  onMicChange,
+  onCamChange,
+  onFlip,
   onEnd,
 }: {
   name: string;
@@ -73,6 +79,13 @@ export default function CallView({
   selfInitials: string;
   micStartsOn?: boolean;
   camStartsOn?: boolean;
+  /** Real video, shown in place of the photo while the other person's camera is on. */
+  remoteVideo?: React.ReactNode;
+  remoteVideoOn?: boolean;
+  selfVideo?: React.ReactNode;
+  onMicChange?: (on: boolean) => void;
+  onCamChange?: (on: boolean) => void;
+  onFlip?: () => void;
   onEnd: (seconds: number) => void;
 }) {
   useKeepAwake();
@@ -84,8 +97,8 @@ export default function CallView({
   const startedAt = useRef(0);
 
   useEffect(() => {
-    if (camera && !camera.granted && camera.canAskAgain) requestCamera();
-  }, [camera, requestCamera]);
+    if (!selfVideo && camera && !camera.granted && camera.canAskAgain) requestCamera();
+  }, [camera, requestCamera, selfVideo]);
 
   // Counted from a fixed start time so the timer stays accurate if a tick is delayed.
   useEffect(() => {
@@ -108,7 +121,8 @@ export default function CallView({
     <View style={styles.screen}>
       <StatusBar style="light" />
 
-      <View style={styles.remote}>
+      {remoteVideo}
+      <View style={[styles.remote, remoteVideoOn && styles.hidden]}>
         <View style={styles.avatarWrap}>
           {connected && <SpeakingRing delay={0} />}
           {connected && <SpeakingRing delay={1100} />}
@@ -140,14 +154,20 @@ export default function CallView({
           <CallControl
             label={micOn ? 'Mute microphone' : 'Unmute microphone'}
             off={!micOn}
-            onPress={() => setMicOn((v) => !v)}
+            onPress={() => {
+              onMicChange?.(!micOn);
+              setMicOn(!micOn);
+            }}
           >
             {micOn ? <MicIcon color={colors.onPrimary} /> : <MicOffIcon color={colors.danger} />}
           </CallControl>
           <CallControl
             label={camOn ? 'Turn camera off' : 'Turn camera on'}
             off={!camOn}
-            onPress={() => setCamOn((v) => !v)}
+            onPress={() => {
+              onCamChange?.(!camOn);
+              setCamOn(!camOn);
+            }}
           >
             {camOn ? (
               <CameraIcon color={colors.onPrimary} />
@@ -157,7 +177,10 @@ export default function CallView({
           </CallControl>
           <CallControl
             label="Switch camera"
-            onPress={() => setFacing((f) => (f === 'front' ? 'back' : 'front'))}
+            onPress={() => {
+              onFlip?.();
+              setFacing((f) => (f === 'front' ? 'back' : 'front'));
+            }}
           >
             <FlipCameraIcon color={colors.onPrimary} />
           </CallControl>
@@ -167,7 +190,12 @@ export default function CallView({
         </View>
       </SafeAreaView>
 
-      <SelfView cameraOn={camOn && !!camera?.granted} facing={facing} initials={selfInitials} />
+      <SelfView
+        cameraOn={camOn && (Boolean(selfVideo) || !!camera?.granted)}
+        facing={facing}
+        initials={selfInitials}
+        video={selfVideo}
+      />
     </View>
   );
 }
@@ -206,6 +234,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarWaiting: { opacity: 0.6 },
+  hidden: { opacity: 0 },
   remoteName: { fontFamily: fonts.heavy, fontSize: 24, color: colors.onPrimary, marginTop: 8 },
   remoteNote: {
     fontFamily: fonts.medium,

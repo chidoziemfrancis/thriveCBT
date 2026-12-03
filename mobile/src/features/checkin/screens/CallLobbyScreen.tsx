@@ -89,10 +89,7 @@ export default function CallLobbyScreen() {
       <View style={styles.body}>
         <View style={styles.copy}>
           <Text style={type.title}>Ready to join?</Text>
-          <View style={styles.status}>
-            <View style={styles.dot} />
-            <Text style={styles.statusText}>{name} is ready for you</Text>
-          </View>
+          <Text style={styles.statusText}>Your check-in with {name}</Text>
         </View>
 
         <View style={styles.preview}>
@@ -142,8 +139,6 @@ const styles = StyleSheet.create({
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   body: { marginTop: 20, gap: 18 },
   copy: { gap: 8 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#34C27A' },
   statusText: { fontFamily: fonts.bold, fontSize: 15, color: colors.inkMuted },
   preview: {
     aspectRatio: 3 / 4,
