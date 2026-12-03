@@ -331,7 +331,9 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] Models: PushToken, PushSent (settings already live on the profiles, so no NotificationPreference); a student's time zone on their profile
 - [x] `notifications` module and `integrations/push/` (Expo; `PUSH_TRANSPORT=log` prints instead)
 - [x] `src/jobs/`: reminders every 5 minutes (mood, new session, check-in in 1 hour and when Join opens, final PHQ-9), inactivity alerts each morning, old tokens cleared nightly
-- [ ] App: push sign-up, the urgent Android channel, opening the right screen from a push, reminders switched over
+- [x] Added on 2026-12-03: urgent alerts unopened for 2 hours go to the study lead; a researcher is reminded of a message waiting a day (in working hours); a student is nudged 3 days into a session they haven't finished; message pushes bundled and carry the icon count
+- [x] App: push sign-up (students when they allow reminders, researchers when they first sign in), the token and time zone refreshed each time the app opens and removed on sign-out, the urgent Android channel, a tapped push opens the right screen, the icon shows unread messages
+- [ ] Real pushes on a phone: a new development build (the `expo-notifications` plugin is new), a Firebase project's `google-services.json` for Android, and Expo's APNs key for iOS; then `PUSH_TRANSPORT=expo` on the server
 
 ## B7 Launch · `feat/launch`
 

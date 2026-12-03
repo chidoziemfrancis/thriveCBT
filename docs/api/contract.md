@@ -253,7 +253,7 @@ All read-only. The researcher never edits a student's own data.
 - `kind`: `question9`, `epqrWish`, `riskWords`, `phq9Rise`, `severe`, `inactive`.
 - Raised by the server: PHQ-9 question 9 above zero and EPQ-R question 76 Yes (on submit), risk words (on send), a final PHQ-9 at least 5 above the start, a score of 20 or more, and no activity for 5 days (daily job).
 - `type`: `acknowledged`, `note`, `contactViewed`, `escalated`, `handled`. `status` is `new` with no events, `handled` once handled, otherwise `acknowledged`.
-- Every new alert sends the researcher a push (built in B6.4); urgent ones always send.
+- Every new alert sends the researcher a push (built in B6.4); urgent ones always send. An urgent alert with no events after 2 hours (from when the researcher got it) emails every study lead once, with only a reference, and sets `escalatedAt`.
 
 - Built in B5.4. Only the researcher's own alerts; anyone else's answers `ALERT_NOT_FOUND`. Event text is encrypted on the server. A handled alert is closed: any further event answers `ALERT_ALREADY_HANDLED`. `escalated` emails every study lead (no names, answers or notes); a failed email never undoes the escalation.
 - The inactivity check raises one gentle alert per quiet spell (5 days with no app open or saved change, counted from matching if never active); it runs daily once the jobs arrive in B6.
@@ -296,7 +296,7 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 
 ## 4b. Emails and notifications
 
-**Email** is sent through Unosend. **Push** is sent through Expo (built in B6.4); timed reminders go once each, at the student's own time, and a new message isn't pushed while the app is open. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
+**Email** is sent through Unosend. **Push** is sent through Expo (built in B6.4); timed reminders go once each, at the student's own time, and a new message isn't pushed while the app is open. Message pushes come at most once per conversation every 5 minutes and carry the unread count for the app icon. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
 
 | Who        | When                                                               | Email                                   | Push | Status                                   |
 | ---------- | ------------------------------------------------------------------ | --------------------------------------- | ---- | ---------------------------------------- |
@@ -310,6 +310,7 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 | Student    | Check-in in 1 hour, and when Join opens                            |                                         | Yes  | Built (B6.4)                             |
 | Student    | New message from the researcher (`notifyMessages`), never the text |                                         | Yes  | Built (B6.4)                             |
 | Student    | Final PHQ-9 due after Session 8                                    |                                         | Yes  | Built (B6.4)                             |
+| Student    | Session not finished 3 days after it opens (`notifySessions`)      |                                         | Yes  | Built (B6.4)                             |
 | Student    | Question 9, EPQ-R 76 or risk words                                 |                                         |      | The app shows the support screen at once |
 | Researcher | Invited by the study lead                                          | Invite link                             |      | Built (B2.4)                             |
 | Researcher | A student joins with their code                                    | "Kemi accepted your invite"             | Yes  | Built (B3.1, push B6.4)                  |
@@ -319,9 +320,11 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 | Researcher | Non-urgent alert (severe score, inactive 5 days)                   |                                         | Yes  | Built (B6.4)                             |
 | Researcher | New message from a student (`notify.messages`)                     |                                         | Yes  | Built (B6.4)                             |
 | Researcher | Their check-in is about to start (`notify.calls`)                  |                                         | Yes  | Built (B6.4)                             |
+| Researcher | A student's message waited 24 hours for a reply, in working hours  |                                         | Yes  | Built (B6.4)                             |
 | Researcher | A student withdraws                                                | Yes                                     | Yes  | Built (B3.4, push B6.4)                  |
 | Study lead | Urgent alert for a student with no researcher yet                  | Same urgent email                       |      | Built (B3.2)                             |
 | Study lead | Matching fails because every researcher is full                    | "A student is waiting for a researcher" |      | Built (B3.3)                             |
+| Study lead | Urgent alert not opened for 2 hours (the researcher gets a push)   | "An alert hasn't been opened"           |      | Built (B6.4)                             |
 
 ## 5. Tables
 
@@ -341,7 +344,7 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | B3    | EpqrResult         | studentId (one each), answers, psychoticism, extraversion, neuroticism, lie, wishedDead, takenAt                                                                           |
 | B3    | Assignment         | studentId, researcherId, method, assignedAt                                                                                                                                |
 | B3    | Withdrawal         | studentId (one each), reason, withdrawnAt; kept after the account closes                                                                                                   |
-| B3    | Alert              | studentId, researcherId (empty until matched), kind, urgent, title, quote, detail, sourceId (one alert per kind and source), raisedAt                                      |
+| B3    | Alert              | studentId, researcherId (empty until matched), kind, urgent, title, quote, detail, sourceId (one alert per kind and source), raisedAt, escalatedAt (B6.4)                  |
 | B4    | SessionProgress    | studentId, sessionId, done, answers (JSON), completedAt, updatedAt (the phone's change time), syncedAt (the server's save time)                                            |
 | B4    | MoodEntry          | id (from the phone), studentId, mood, note, at, updatedAt, deletedAt, syncedAt                                                                                             |
 | B4    | JournalEntry       | id (from the phone), studentId, prompt, text (encrypted), mood, sessionId, at, editedAt, updatedAt, deletedAt, syncedAt                                                    |
