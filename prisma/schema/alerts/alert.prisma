@@ -9,6 +9,7 @@ model Alert {
   detail       String?
   sourceId     String    @map("source_id")
   raisedAt     DateTime  @default(now()) @map("raised_at")
+  escalatedAt  DateTime? @map("escalated_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -32,7 +33,6 @@ enum AlertKind {
 
   @@map("alert_kind")
 }
-
 
 model AlertEvent {
   id        String         @id @default(uuid(7)) @db.Uuid
