@@ -34,6 +34,10 @@ export class LiveConnectionsService {
     }
   }
 
+  isOnline(userId: string): boolean {
+    return (this.sockets.get(userId)?.size ?? 0) > 0;
+  }
+
   all(): LiveSocket[] {
     return [...this.sockets.values()].flatMap((set) => [...set]);
   }

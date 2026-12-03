@@ -8,5 +8,6 @@ import { LiveConnectionsService } from './services/live-connections.service.js';
 @Module({
   imports: [ChatModule],
   providers: [LiveGateway, LiveAuthService, LiveConnectionsService],
+  exports: [LiveConnectionsService],
 })
 export class LiveModule {}
