@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 
+import { registerPush } from '@/features/notifications';
 import { getPreferences, setPreference } from '@/lib/preferences';
 
 export function afterMatching() {
@@ -11,6 +12,7 @@ export async function askForReminders(): Promise<boolean> {
   setPreference('remindersAsked', true);
   try {
     const { granted } = await Notifications.requestPermissionsAsync();
+    if (granted) void registerPush();
     return granted;
   } catch {
     return false;
