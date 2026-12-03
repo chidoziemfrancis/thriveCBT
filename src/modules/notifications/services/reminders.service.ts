@@ -5,6 +5,8 @@ import {
   localDate,
   localDayAndMinutes,
 } from '../../../shared/time/local-time.js';
+import { MessageSender } from '../../../generated/prisma/client.js';
+import { ResearcherSettingsService } from '../../researcher/settings/services/researcher-settings.service.js';
 import { FINAL_SESSION } from '../../sessions/services/sessions.service.js';
 import { PUSH } from '../constants/push-texts.js';
 import { PushRepository } from '../repositories/push.repository.js';
@@ -18,6 +20,11 @@ const MOOD_WINDOW_MIN = 30;
 const DAY_START_MIN = 9 * 60;
 const DAY_END_MIN = 21 * 60;
 const FINAL_PHQ9_WITHIN_DAYS = 14;
+/** Days after a session opens before a gentle nudge if it isn't finished. */
+const SESSION_NUDGE_DAY = 3;
+const UNANSWERED_HOURS = 24;
+// Older threads are left alone, so a researcher isn't reminded of something long settled.
+const UNANSWERED_WITHIN_DAYS = 7;
 const SOON_MIN = 60;
 /** Join opens 10 minutes before, as in the app. */
 const JOIN_EARLY_MIN = 10;
@@ -35,19 +42,21 @@ export class RemindersService {
   constructor(
     private readonly repository: PushRepository,
     private readonly notifier: NotifierService,
+    private readonly settings: ResearcherSettingsService,
   ) {}
 
   async sendDue(now = new Date()): Promise<void> {
     await this.studentReminders(now);
     await this.finalPhq9(now);
     await this.checkIns(now);
+    await this.unanswered(now);
   }
 
   private async studentReminders(now: Date) {
     const students = await this.repository.studentsToRemind();
-    const lastMoods = await this.repository.lastMoods(
-      students.map((s) => s.id),
-    );
+    const ids = students.map((s) => s.id);
+    const lastMoods = await this.repository.lastMoods(ids);
+    const finished = await this.repository.finishedSessions(ids);
     for (const student of students) {
       const profile = student.studentProfile;
       const started = student.consents[0]?.agreedAt;
@@ -75,14 +84,30 @@ export class RemindersService {
 
       // Each session opens on the weekday the study started, one week apart.
       const days = daysBetween(localDate(started, zone), today);
+      const daytime = minutes >= DAY_START_MIN && minutes < DAY_END_MIN;
+      const thisWeek = Math.floor(days / 7) + 1;
+      if (
+        profile.notifySessions &&
+        daytime &&
+        days % 7 === SESSION_NUDGE_DAY &&
+        thisWeek <= FINAL_SESSION &&
+        !finished.get(student.id)?.has(thisWeek)
+      ) {
+        await this.notifier.notifyOnce(
+          student.id,
+          `session-nudge:${thisWeek}`,
+          PUSH.sessionWaiting(thisWeek),
+          'sessions',
+          now,
+        );
+      }
       const session = days / 7 + 1;
       if (
         profile.notifySessions &&
         days > 0 &&
         days % 7 === 0 &&
         session <= FINAL_SESSION &&
-        minutes >= DAY_START_MIN &&
-        minutes < DAY_END_MIN
+        daytime
       ) {
         await this.notifier.notifyOnce(
           student.id,
@@ -147,5 +172,42 @@ export class RemindersService {
         now,
       );
     }
+  }
+
+  // Sent during the researcher's working hours, and one push however many students are waiting.
+  private async unanswered(now: Date) {
+    const threads = await this.repository.newestMessages(
+      new Date(now.getTime() - UNANSWERED_WITHIN_DAYS * DAY_MS),
+    );
+    const cutoff = now.getTime() - UNANSWERED_HOURS * 60 * MINUTE_MS;
+    const waiting = new Map<string, { id: string; studentId: string }[]>();
+    for (const m of threads) {
+      if (m.sender !== MessageSender.STUDENT || m.sentAt.getTime() > cutoff)
+        continue;
+      waiting.set(m.researcherId, [...(waiting.get(m.researcherId) ?? []), m]);
+    }
+    for (const [researcherId, messages] of waiting) {
+      if (!(await this.inWorkingHours(researcherId, now))) continue;
+      if (
+        (await this.repository.wanting([researcherId], 'messages')).length === 0
+      )
+        continue;
+      const fresh: string[] = [];
+      for (const m of messages) {
+        if (
+          await this.repository.claim(researcherId, `unanswered:${m.id}`, now)
+        )
+          fresh.push(m.studentId);
+      }
+      if (fresh.length > 0)
+        await this.notifier.notify([researcherId], PUSH.unanswered(fresh));
+    }
+  }
+
+  private async inWorkingHours(researcherId: string, now: Date) {
+    const { hours, timeZone } = await this.settings.get(researcherId);
+    const { day, minutes } = localDayAndMinutes(now, timeZone);
+    const today = hours[day];
+    return Boolean(today?.on && minutes >= today.start && minutes < today.end);
   }
 }
