@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatIcon, HomeIcon, UsersIcon } from '@/components/icons';
+import { useAppBadge, usePushOpen } from '@/features/notifications';
 import { useKeepTimeZone } from '@/features/researcher/hooks/useResearcherAccount';
 import { useConversations } from '@/features/researcher/hooks/useConversations';
 import { useLiveResearcherChat } from '@/features/researcher/hooks/useLiveResearcherChat';
@@ -17,6 +18,8 @@ export default function ResearcherTabsLayout() {
   useKeepTimeZone();
   useLiveResearcherChat();
   const unread = (useConversations().data ?? []).reduce((sum, c) => sum + c.unread, 0);
+  usePushOpen();
+  useAppBadge(unread);
 
   return (
     <Tabs
