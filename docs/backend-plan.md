@@ -251,6 +251,8 @@ Done when the team signs it off.
 
 ### B7 Launch
 
+In five phases: B7.1 video check-ins, B7.2 your data and leaving the study, B7.3 study lead tools, B7.4 hosting, B7.5 go-live. The tasks are in `backend-todo.md`.
+
 - Modules: `video` (Daily.co rooms and join tokens), `export` (lead only, no names), data deletion on withdrawal; admin `settings/` (helplines, campus contacts; model StudySetting) and `audit-log/` routes.
 - Hosting, chosen once the data-location question is answered: staging and production, managed PostgreSQL with daily backups, secrets in the host's store, uptime alerts.
 - Runbooks: restore a backup, rotate a key, crisis alerts not arriving.

@@ -337,15 +337,55 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 ## B7 Launch · `feat/launch`
 
-- [ ] `video` module and `integrations/video/` (Daily.co)
-- [ ] `export` module (lead only, no names)
-- [ ] Data deletion on withdrawal
-- [ ] Admin routes: `settings/` (StudySetting model), `audit-log/`
-- [ ] Hosting: staging and production, managed PostgreSQL, daily backups, secrets store, uptime alerts
+Done in this order; each phase builds the server first, then the app. B7.4 waits on where study data must be stored.
+
+### B7.1 Video check-ins · `feat/video`
+
+Needs: a Daily.co account and API key.
+
+- [ ] `video` module and `integrations/video/` (Daily.co): one private room per check-in, made when it's first joined
+- [ ] Join for both sides: a short-lived token, only from 10 minutes before the start until the booked end, only for that check-in's researcher and student
+- [ ] Who joined and for how long, from Daily's webhooks; missed calls marked on their own
+- [ ] Pushes held back from B6: call started (student), student waiting (researcher), missed check-in (student), "How was your check-in?" after the call
+- [ ] App: the demo call screens replaced with real video (needs a development build); calls never recorded
+
+### B7.2 Your data and leaving the study · `feat/data-rights`
+
+Needs: the study team's answer on what is kept for the study and what is deleted when a student withdraws (ethics approval).
+
+- [ ] Download my data: a student's own data as a file, the journal included
+- [ ] Data deletion on withdrawal, following the study team's answer: deleted rows gone for good, kept rows cut off from the person
+- [ ] Researchers no longer see a withdrawn student, beyond what the study must keep
+- [ ] App: the download and withdrawal screens wired to the server
+
+### B7.3 Study lead tools · `feat/lead-tools`
+
+Needs: the study team's list of fields for the export.
+
+- [ ] `export` module: study data for analysis, lead only, no names or contact details, every export recorded
+- [ ] Admin routes: `settings/` (helplines and campus contacts; StudySetting model), `audit-log/`
+- [ ] Admin routes held from B5.6: `students/`, `overview/`
+- [ ] The app reads helplines and campus contacts from the server instead of a fixed list
+
+### B7.4 Hosting · `feat/hosting`
+
+Needs: Dr Akande's answer on where study data must be stored.
+
+- [ ] Staging and production, managed PostgreSQL, daily backups, secrets in the host's store, uptime alerts
 - [ ] Trust the hosting proxy (`app.set('trust proxy', …)`) so rate limits count each device, not the proxy
-- [ ] Runbooks: restore a backup, rotate a key, crisis alerts not arriving
+- [ ] Deploys from CI, with migrations run on each deploy
+- [ ] Real email and push: Unosend domain verified, `PUSH_TRANSPORT=expo`, Firebase and Expo's iOS push key
+- [ ] App: production builds pointed at the hosted server
+
+### B7.5 Go-live · `feat/go-live`
+
+Needs: the study team's helpline numbers, voice tracks, risk-word list and wording review.
+
 - [ ] Security review
-- [ ] App: turn off open-all-sessions testing; real helpline numbers and voice tracks
+- [ ] Runbooks: restore a backup, rotate a key, crisis alerts not arriving
+- [ ] Remove the mock accounts
+- [ ] App: turn off open-all-sessions testing; real helpline numbers and voice tracks; reviewed wording
+- [ ] A full run-through on real phones, then builds for participants
 
 ## Web side (parked)
 
