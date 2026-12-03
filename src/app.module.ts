@@ -7,6 +7,7 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { ConfigModule } from './config/config.module.js';
 import { ConfigService } from './config/config.service.js';
+import { JobsModule } from './jobs/jobs.module.js';
 import { ActivitiesModule } from './modules/activities/activities.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AlertsModule } from './modules/alerts/alerts.module.js';
@@ -81,6 +82,7 @@ const ACCESS_TOKEN_TTL = '15m';
     ChatModule,
     LiveModule,
     NotificationsModule,
+    JobsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

@@ -36,6 +36,10 @@ export const envSchema = z
     PUSH_TRANSPORT: z.enum(['log', 'expo']).default('log'),
     EXPO_PUSH_URL: z.url().default('https://exp.host/--/api/v2/push/send'),
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    JOBS_ENABLED: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((value) => value === 'true'),
   })
   .refine(
     (env) => env.EMAIL_TRANSPORT !== 'unosend' || Boolean(env.UNOSEND_API_KEY),
