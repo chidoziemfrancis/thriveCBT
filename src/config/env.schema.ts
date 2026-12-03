@@ -33,6 +33,9 @@ export const envSchema = z
     UNOSEND_API_KEY: z.string().optional(),
     UNOSEND_API_URL: z.url().default('https://api.unosend.co/v1'),
     APP_LINK_BASE: z.string().default('thrivecbt://'),
+    PUSH_TRANSPORT: z.enum(['log', 'expo']).default('log'),
+    EXPO_PUSH_URL: z.url().default('https://exp.host/--/api/v2/push/send'),
+    EXPO_ACCESS_TOKEN: z.string().optional(),
   })
   .refine(
     (env) => env.EMAIL_TRANSPORT !== 'unosend' || Boolean(env.UNOSEND_API_KEY),
@@ -46,6 +49,13 @@ export const envSchema = z
     {
       path: ['EMAIL_TRANSPORT'],
       message: 'production needs a real email provider, not "log"',
+    },
+  )
+  .refine(
+    (env) => !(env.NODE_ENV === 'production' && env.PUSH_TRANSPORT === 'log'),
+    {
+      path: ['PUSH_TRANSPORT'],
+      message: 'production needs real push notifications, not "log"',
     },
   );
 
