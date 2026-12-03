@@ -341,12 +341,13 @@ Done in this order; each phase builds the server first, then the app. B7.4 waits
 
 ### B7.1 Video check-ins · `feat/video`
 
-Needs: a Daily.co account and API key.
+Needs: a Daily.co account and API key (until then `VIDEO_TRANSPORT=log` gives a pretend room).
 
-- [ ] `video` module and `integrations/video/` (Daily.co): one private room per check-in, made when it's first joined
-- [ ] Join for both sides: a short-lived token, only from 10 minutes before the start until the booked end, only for that check-in's researcher and student
-- [ ] Who joined and for how long, from Daily's webhooks; missed calls marked on their own
-- [ ] Pushes held back from B6: call started (student), student waiting (researcher), missed check-in (student), "How was your check-in?" after the call
+- [x] `video` module and `integrations/video/` (Daily.co): one private room per check-in, made when it's first joined
+- [x] Join for both sides: a short-lived token, only from 10 minutes before the start until the booked end, only for that check-in's researcher and student
+- [x] Who joined, recorded on join; a missed call shows in the call log on its own
+- [ ] How long each person stayed, from Daily's webhooks (once the account exists)
+- [x] Pushes held back from B6: call started (student), student waiting (researcher), missed check-in (student), "How was your check-in?" after the call
 - [ ] App: the demo call screens replaced with real video (needs a development build); calls never recorded
 
 ### B7.2 Your data and leaving the study · `feat/data-rights`

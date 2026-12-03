@@ -181,19 +181,19 @@ Errors: `SYNC_STALE_UPDATE` (409, an older edit arrived after a newer one; the r
 | GET    | `/v1/me/messages?before=<id>`   |                                                | `{ items, hasMore }`; items: `{ id, from: "student" \| "researcher", text, sentAt, readAt, flagged }` |
 | POST   | `/v1/me/messages`               | `{ id, text }`                                 | the saved message                                                                                     |
 | POST   | `/v1/me/messages/read`          | `{ upTo: messageId }`                          | `204`                                                                                                 |
-| POST   | `/v1/me/check-ins/:id/join`     |                                                | `{ roomUrl, token }` for the video call                                                               |
+| POST   | `/v1/me/check-ins/:id/join`     |                                                | `{ roomUrl, token, expiresAt }` for the video call                                                    |
 
 - Built in B6.1: messages come 50 at a time, oldest first within the page; `hasMore` says older ones exist, fetched with `before` set to the first id. The phone makes each message id, so sending the same id again returns the saved message instead of a second copy (another person's id gives `MESSAGE_ID_TAKEN`). Text is encrypted at rest. Before matching, the list is empty and sending gives `CHAT_NO_RESEARCHER`. `read` marks the other person's messages up to and including `upTo`.
 - New messages, read receipts and typing arrive live over a WebSocket at `/v1/live` (built in B6.3):
   - Connect with the access token in an `Authorization: Bearer` header, or `?token=` where headers can't be set. A bad or expired token, a suspended or withdrawn account, or a student without consent is closed with code `4401`; reconnect with a fresh token.
-  - Frames are JSON `{ event, data }`. The server sends `ready` `{ userId }`, `message` `{ studentId, message }`, `read` `{ studentId, reader, upTo, readAt }` and `typing` `{ studentId, from }`.
+  - Frames are JSON `{ event, data }`. The server sends `ready` `{ userId }`, `message` `{ studentId, message }`, `read` `{ studentId, reader, upTo, readAt }`, `typing` `{ studentId, from }` and `call` `{ checkInId, by }` (B7.1, the other person joined a check-in).
   - The phone sends only `typing`: a student sends `{}`, a researcher `{ studentId }`. It goes to the other person only if they are matched.
   - Messages are still sent over HTTP, so nothing is lost if the socket drops. Both people get each message and read receipt, on every phone they're connected from. The server pings every 30 seconds and drops phones that don't answer.
 - Risk words in a message never block it. The message is saved and sent, flagged, and the researcher gets an urgent alert. The alert says only to open the chat; the words stay in the encrypted message.
 - Built in B5.5: `GET /v1/me/check-ins` lists booked calls that haven't finished, soonest first, and feedback can be sent once the call has started, once only, with its note encrypted.
-- The video room opens 10 minutes before the start, as in the app today (B7).
+- Built in B7.1: `join` works from 10 minutes before the start until the booked end, for that check-in's student and researcher only. Each check-in has one private Daily room (two people, no chat, never recorded), made when first joined. The token lasts until 30 minutes after the booked end. The first time each side joins is recorded, and the other person gets a live `call` `{ checkInId, by }` frame, or a push if the app isn't open.
 
-Errors: `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409), `FEEDBACK_ALREADY_SENT` (409), `MESSAGE_TOO_LONG` (400, over 2,000 characters), `MESSAGE_NOT_FOUND` (404, a `before` or `upTo` id not in this chat), `MESSAGE_ID_TAKEN` (409), `CHAT_NO_RESEARCHER` (409).
+Errors: `CHECKIN_NOT_FOUND` (404, also a cancelled one), `CHECKIN_NOT_OPEN` (409), `CHECKIN_ENDED` (409), `VIDEO_UNAVAILABLE` (503), `FEEDBACK_ALREADY_SENT` (409), `MESSAGE_TOO_LONG` (400, over 2,000 characters), `MESSAGE_NOT_FOUND` (404, a `before` or `upTo` id not in this chat), `MESSAGE_ID_TAKEN` (409), `CHAT_NO_RESEARCHER` (409).
 
 ### 3.6 My data
 
@@ -270,15 +270,15 @@ Errors: `ALERT_NOT_FOUND` (404), `ALERT_ALREADY_HANDLED` (409).
 | DELETE | `/v1/researcher/check-ins/:id`       |                                                                | `204`                                                                                                                          |
 | POST   | `/v1/researcher/check-ins/:id/note`  | `{ attended, minutes, outcome?: "good" \| "concerns", note? }` | `204`; note text is encrypted                                                                                                  |
 | GET    | `/v1/researcher/students/:id/calls`  |                                                                | past calls with attendance, minutes, student feedback and the researcher's note                                                |
-| POST   | `/v1/researcher/check-ins/:id/join`  |                                                                | `{ roomUrl, token }`                                                                                                           |
+| POST   | `/v1/researcher/check-ins/:id/join`  |                                                                | `{ roomUrl, token, expiresAt }`; same rules as the student's                                                                   |
 
 - Built in B5.5. `weekly: true` repeats the booking at the same time each week until the student's 8 weeks end (counted from their first consent); every week is checked, so it's all or nothing. `durationMin` is 15 to 90, 30 by default.
 - A booking must be in the future, inside the researcher's hours in their time zone, and must not overlap another call of the researcher's or the student's. Only the researcher's own students can be booked.
 - `PATCH` moves one booking; the rest of a weekly series stays. `DELETE` cancels one that hasn't started and keeps the row as a record.
 - The call note can be written once the call has started and is encrypted; writing it again replaces it.
-- Booking, moving or cancelling notifies the student (push, built in B6.4). `join` arrives with video calls in B7.
+- Booking, moving or cancelling notifies the student (push, built in B6.4). `join` is built in B7.1. Attendance in the call log comes from the researcher's note, else from whether the student joined.
 
-Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST` (400), `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409, a note before the call starts).
+Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST` (400), `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409, a note or join before it opens), `CHECKIN_ENDED` (409, join after the booked end), `VIDEO_UNAVAILABLE` (503).
 
 ### 4.5 Chat
 
@@ -311,6 +311,9 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 | Student    | New message from the researcher (`notifyMessages`), never the text |                                         | Yes  | Built (B6.4)                             |
 | Student    | Final PHQ-9 due after Session 8                                    |                                         | Yes  | Built (B6.4)                             |
 | Student    | Session not finished 3 days after it opens (`notifySessions`)      |                                         | Yes  | Built (B6.4)                             |
+| Student    | The researcher starts the call and the app is closed               |                                         | Yes  | Built (B7.1)                             |
+| Student    | Missed a check-in the researcher joined (`notifyCheckIns`)         |                                         | Yes  | Built (B7.1)                             |
+| Student    | "How was your check-in?" after the call (`notifyCheckIns`)         |                                         | Yes  | Built (B7.1)                             |
 | Student    | Question 9, EPQ-R 76 or risk words                                 |                                         |      | The app shows the support screen at once |
 | Researcher | Invited by the study lead                                          | Invite link                             |      | Built (B2.4)                             |
 | Researcher | A student joins with their code                                    | "Kemi accepted your invite"             | Yes  | Built (B3.1, push B6.4)                  |
@@ -320,6 +323,7 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 | Researcher | Non-urgent alert (severe score, inactive 5 days)                   |                                         | Yes  | Built (B6.4)                             |
 | Researcher | New message from a student (`notify.messages`)                     |                                         | Yes  | Built (B6.4)                             |
 | Researcher | Their check-in is about to start (`notify.calls`)                  |                                         | Yes  | Built (B6.4)                             |
+| Researcher | The student is waiting in the call (`notify.calls`)                |                                         | Yes  | Built (B7.1)                             |
 | Researcher | A student's message waited 24 hours for a reply, in working hours  |                                         | Yes  | Built (B6.4)                             |
 | Researcher | A student withdraws                                                | Yes                                     | Yes  | Built (B3.4, push B6.4)                  |
 | Study lead | Urgent alert for a student with no researcher yet                  | Same urgent email                       |      | Built (B3.2)                             |
@@ -358,7 +362,7 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | B4    | HomeworkTick       | studentId and id (from the phone, from the session and date), sessionId, date, updatedAt, deletedAt, syncedAt                                                              |
 | B4    | CrisisPlanProgress | studentId, partsFilled (0-6), updatedAt, syncedAt; the plan itself stays on the phone                                                                                      |
 | B5    | AlertEvent         | alertId, actorId, type, text, at                                                                                                                                           |
-| B5    | CheckIn            | researcherId, studentId, startsAt, durationMin, note, seriesId (weekly), cancelledAt                                                                                       |
+| B5    | CheckIn            | researcherId, studentId, startsAt, durationMin, note, seriesId (weekly), cancelledAt, studentJoinedAt and researcherJoinedAt (B7.1)                                        |
 | B5    | CallNote           | checkInId, attended, minutes, outcome, note (encrypted)                                                                                                                    |
 | B5    | CallFeedback       | checkInId, rating, note (encrypted), callSeconds                                                                                                                           |
 | B4    | EmergencyContact   | studentId, data (name, relationship and phone, encrypted), updatedAt, deletedAt, syncedAt                                                                                  |
