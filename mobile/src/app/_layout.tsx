@@ -12,6 +12,7 @@ import AnimatedSplash, { SplashRevealedProvider } from '@/components/splash/Anim
 import { useRelockOnResume } from '@/features/auth/hooks/useRelockOnResume';
 import { useSessionWatch } from '@/features/auth/hooks/useSessionWatch';
 import { useOutboxSender } from '@/features/chat/hooks/useOutboxSender';
+import IncomingCall from '@/features/checkin/components/IncomingCall';
 import { usePushRegistration } from '@/features/notifications';
 import { useLiveConnection } from '@/hooks/useLiveConnection';
 import { useStudentSync } from '@/hooks/useStudentSync';
@@ -82,6 +83,7 @@ export default function RootLayout() {
             options={{ gestureEnabled: false, animation: 'slide_from_bottom' }}
           />
         </Stack>
+        <IncomingCall />
       </SplashRevealedProvider>
       {!splashDone && <AnimatedSplash onReveal={revealApp} onFinish={finishSplash} />}
     </AppProvider>
