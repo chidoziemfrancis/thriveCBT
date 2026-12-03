@@ -348,7 +348,8 @@ Needs: a Daily.co account and API key (until then `VIDEO_TRANSPORT=log` gives a 
 - [x] Who joined, recorded on join; a missed call shows in the call log on its own
 - [ ] How long each person stayed, from Daily's webhooks (once the account exists)
 - [x] Pushes held back from B6: call started (student), student waiting (researcher), missed check-in (student), "How was your check-in?" after the call
-- [ ] App: the demo call screens replaced with real video (needs a development build); calls never recorded
+- [x] App: real video through Daily in the call screens, an incoming-call card while the app is open, and the call and feedback pushes open the right screen; Expo Go and the server's log mode still show the demo call
+- [ ] A real call on two phones, once the Daily key is set and a development build is made
 
 ### B7.2 Your data and leaving the study · `feat/data-rights`
 
