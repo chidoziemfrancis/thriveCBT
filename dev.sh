@@ -67,6 +67,7 @@ else
 fi
 
 # 4. The app. Scan the QR code with your phone (Expo Go), on the same Wi-Fi as this Mac.
+#    --go because the development client is installed; video calls show the demo in Expo Go.
 say "Starting the app. Scan the QR code with your phone."
 cd "$ROOT/mobile"
-npx expo start
+npx expo start --go

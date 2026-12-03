@@ -19,7 +19,7 @@ const log = createStore<PositiveEntry[]>('positive_log', []);
 const fixed = withUuids(log.get(), Crypto.randomUUID);
 if (fixed) log.set(fixed);
 
-export const usePositiveLog = log.use;
+export const usePositiveLog = log.useValue;
 export const getPositiveLog = log.get;
 
 function setNewestFirst(entries: PositiveEntry[]) {

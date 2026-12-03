@@ -68,12 +68,12 @@ if (usesWithIds) uses.set(usesWithIds);
 const entriesWithIds = withUuids(stressLog.get(), Crypto.randomUUID);
 if (entriesWithIds) stressLog.set(entriesWithIds);
 
-export const useToolkit = toolkit.use;
+export const useToolkit = toolkit.useValue;
 export const getToolkit = toolkit.get;
-export const useToolUses = uses.use;
-export const useStressLog = stressLog.use;
+export const useToolUses = uses.useValue;
+export const useStressLog = stressLog.useValue;
 export const getStressLog = stressLog.get;
-export const useCrisisPlan = crisisPlan.use;
+export const useCrisisPlan = crisisPlan.useValue;
 export const getCrisisPlan = crisisPlan.get;
 
 const now = () => new Date().toISOString();

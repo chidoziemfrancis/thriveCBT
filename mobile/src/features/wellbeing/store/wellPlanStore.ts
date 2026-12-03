@@ -10,7 +10,7 @@ const plan = createStore<WellPlan | null>('wellbeing_plan', null);
 /** When this phone last changed the plan; the newest change wins when syncing. */
 const UPDATED_KEY = 'wellbeing_plan_updated_at';
 
-export const useWellPlan = plan.use;
+export const useWellPlan = plan.useValue;
 export const getWellPlan = plan.get;
 
 // Saved on the phone first, so it works offline; the whole plan is sent each time.

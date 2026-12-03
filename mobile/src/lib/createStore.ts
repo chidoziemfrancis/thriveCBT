@@ -21,6 +21,7 @@ export function createStore<T>(key: string, fallback: T) {
       writeJson(key, value);
       listeners.forEach((listener) => listener());
     },
-    use: () => useSyncExternalStore(subscribe, () => value),
+    // Named like a hook so the React Compiler never caches the call.
+    useValue: () => useSyncExternalStore(subscribe, () => value),
   };
 }

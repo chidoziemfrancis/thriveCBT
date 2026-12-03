@@ -14,7 +14,7 @@ type TickChanges = Record<string, string>;
 const ticks = createStore<Ticks>('homework_ticks', {});
 const CHANGES_KEY = 'homework_tick_changes';
 
-export const useHomeworkTicks = ticks.use;
+export const useHomeworkTicks = ticks.useValue;
 export const getHomeworkTicks = ticks.get;
 
 /** A tick's id comes from its session and day, so the same tick is one item on every phone. */
