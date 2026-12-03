@@ -61,6 +61,41 @@ export class AlertsRepository {
     return waiting;
   }
 
+  /** Urgent alerts a researcher has had since before `before` and never opened. */
+  async unopenedUrgent(before: Date, since: Date) {
+    const rows = await this.prisma.alert.findMany({
+      where: {
+        urgent: true,
+        escalatedAt: null,
+        researcherId: { not: null },
+        raisedAt: { gte: since },
+        events: { none: {} },
+      },
+      select: {
+        id: true,
+        researcherId: true,
+        raisedAt: true,
+        student: { select: { assignment: { select: { assignedAt: true } } } },
+      },
+    });
+    // An alert from before matching only reached the researcher when they were matched.
+    return rows.filter((row) => {
+      const assignedAt = row.student.assignment?.assignedAt;
+      const reached =
+        assignedAt && assignedAt > row.raisedAt ? assignedAt : row.raisedAt;
+      return reached <= before;
+    });
+  }
+
+  /** True only for the first caller, so the lead is told once. */
+  async markEscalated(id: string, now: Date): Promise<boolean> {
+    const { count } = await this.prisma.alert.updateMany({
+      where: { id, escalatedAt: null },
+      data: { escalatedAt: now },
+    });
+    return count === 1;
+  }
+
   researcherContact(researcherId: string) {
     return this.prisma.user.findUnique({
       where: { id: researcherId },

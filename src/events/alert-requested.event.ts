@@ -24,3 +24,10 @@ export class AlertRaisedEvent {
     readonly urgent: boolean,
   ) {}
 }
+
+export const ALERT_ESCALATED = 'alert.escalated';
+
+/** An urgent alert sat unopened too long; the study lead has been told. */
+export class AlertEscalatedEvent {
+  constructor(readonly researcherId: string) {}
+}

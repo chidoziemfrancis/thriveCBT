@@ -11,5 +11,6 @@ import { ResearcherAlertsService } from './services/researcher-alerts.service.js
   imports: [EmailModule, UsersModule],
   controllers: [ResearcherAlertsController],
   providers: [AlertsService, ResearcherAlertsService, AlertsRepository],
+  exports: [AlertsService],
 })
 export class AlertsModule {}
