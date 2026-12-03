@@ -1,6 +1,7 @@
 import { api } from '@/lib/axios';
 
 import type { MessagePage } from '@/features/chat/types/chat.types';
+import type { CallJoin } from '@/features/checkin/types/checkin.types';
 import { toApiError } from '@/lib/api-error';
 
 import type {
@@ -96,6 +97,7 @@ export const researcherService = {
   moveCheckIn: (id: string, body: MoveCheckInBody) =>
     api.patch<ServerCheckIn>(checkIn(id), body).then((r) => r.data),
   cancelCheckIn: (id: string) => api.delete(checkIn(id)).then(() => undefined),
+  joinCheckIn: (id: string) => api.post<CallJoin>(checkIn(id, 'join')).then((r) => r.data),
   saveCallNote: (id: string, body: CallNoteBody) =>
     api.post(checkIn(id, 'note'), body).then(() => undefined),
   listConversations: () =>
