@@ -7,6 +7,7 @@ import {
   AlertEscalatedEvent,
   AlertRaisedEvent,
 } from '../../../events/alert-requested.event.js';
+import { CALL_JOINED, CallJoinedEvent } from '../../../events/call.events.js';
 import {
   CHAT_MESSAGE_SAVED,
   ChatMessageSavedEvent,
@@ -81,6 +82,22 @@ export class EventPushesService {
     } catch {
       // NotifierService logs send failures; a failed count just means no push this time.
     }
+  }
+
+  // The app shows its own call screen when it's open, through the live connection.
+  @OnEvent(CALL_JOINED)
+  onCallJoined(event: CallJoinedEvent): void {
+    if (!event.first || event.otherJoined) return;
+    const to = event.by === 'researcher' ? event.studentId : event.researcherId;
+    if (this.live.isOnline(to)) return;
+    if (event.by === 'researcher')
+      void this.notifier.notify([to], PUSH.callStarted(event.checkInId));
+    else
+      void this.notifier.notify(
+        [to],
+        PUSH.studentWaiting(event.checkInId),
+        'calls',
+      );
   }
 
   @OnEvent(CHECK_IN_CHANGED)

@@ -101,6 +101,26 @@ export const PUSH = {
     data: { type: 'alert' },
     urgent: true,
   },
+  callStarted: (checkInId: string): Push => ({
+    title: 'Your researcher is in the call',
+    body: 'Your check-in has started. Tap to join.',
+    data: { type: 'call', checkInId },
+  }),
+  studentWaiting: (checkInId: string): Push => ({
+    title: 'Your student is waiting',
+    body: 'They’ve joined the check-in. Tap to join them.',
+    data: { type: 'call', checkInId },
+  }),
+  missedCheckIn: {
+    title: 'You missed today’s check-in',
+    body: 'That’s okay. Message your researcher to find another time.',
+    data: { type: 'message' },
+  },
+  callFeedback: (checkInId: string): Push => ({
+    title: 'How was your check-in?',
+    body: 'Tell us in a few seconds. It helps the study.',
+    data: { type: 'callFeedback', checkInId },
+  }),
   callOpen: {
     title: 'Your check-in is starting',
     body: 'You can join the call now.',

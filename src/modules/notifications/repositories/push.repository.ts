@@ -231,6 +231,22 @@ export class PushRepository {
     });
   }
 
+  /** Check-ins that started in this window, with who joined and whether feedback came. */
+  callsStarted(after: Date, upTo: Date) {
+    return this.prisma.checkIn.findMany({
+      where: { cancelledAt: null, startsAt: { gt: after, lte: upTo } },
+      select: {
+        id: true,
+        studentId: true,
+        startsAt: true,
+        durationMin: true,
+        studentJoinedAt: true,
+        researcherJoinedAt: true,
+        feedback: { select: { checkInId: true } },
+      },
+    });
+  }
+
   async clearOld(tokensBefore: Date, sentBefore: Date) {
     const [tokens, sent] = await this.prisma.$transaction([
       this.prisma.pushToken.deleteMany({

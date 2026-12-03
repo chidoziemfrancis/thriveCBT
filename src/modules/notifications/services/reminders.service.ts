@@ -23,6 +23,12 @@ const FINAL_PHQ9_WITHIN_DAYS = 14;
 /** Days after a session opens before a gentle nudge if it isn't finished. */
 const SESSION_NUDGE_DAY = 3;
 const UNANSWERED_HOURS = 24;
+/** A student who hasn't joined this long after the start, with the researcher there, missed it. */
+const MISSED_AFTER_MIN = 15;
+/** Feedback is asked for a few minutes after the booked end, and not after a day. */
+const FEEDBACK_AFTER_MIN = 5;
+const FEEDBACK_WITHIN_HOURS = 24;
+const LONGEST_CALL_MIN = 90;
 // Older threads are left alone, so a researcher isn't reminded of something long settled.
 const UNANSWERED_WITHIN_DAYS = 7;
 const SOON_MIN = 60;
@@ -50,6 +56,46 @@ export class RemindersService {
     await this.finalPhq9(now);
     await this.checkIns(now);
     await this.unanswered(now);
+    await this.afterCalls(now);
+  }
+
+  private async afterCalls(now: Date) {
+    const ago = (min: number) => new Date(now.getTime() - min * MINUTE_MS);
+    const calls = await this.repository.callsStarted(
+      ago(FEEDBACK_WITHIN_HOURS * 60 + LONGEST_CALL_MIN),
+      ago(MISSED_AFTER_MIN),
+    );
+    for (const call of calls) {
+      const ended = call.startsAt.getTime() + call.durationMin * MINUTE_MS;
+      if (!call.studentJoinedAt) {
+        // Only when the researcher was there, so a call neither joined isn't blamed on the student.
+        if (
+          call.researcherJoinedAt &&
+          ended > ago(FEEDBACK_WITHIN_HOURS * 60).getTime()
+        )
+          await this.notifier.notifyOnce(
+            call.studentId,
+            `check-in-missed:${call.id}`,
+            PUSH.missedCheckIn,
+            'checkIns',
+            now,
+          );
+        continue;
+      }
+      const sinceEnd = (now.getTime() - ended) / MINUTE_MS;
+      if (
+        !call.feedback &&
+        sinceEnd >= FEEDBACK_AFTER_MIN &&
+        sinceEnd < FEEDBACK_WITHIN_HOURS * 60
+      )
+        await this.notifier.notifyOnce(
+          call.studentId,
+          `check-in-feedback:${call.id}`,
+          PUSH.callFeedback(call.id),
+          'checkIns',
+          now,
+        );
+    }
   }
 
   private async studentReminders(now: Date) {
