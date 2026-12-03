@@ -11,6 +11,8 @@ export type PushMessage = {
   /** For the app to open the right screen; ids only. */
   data?: Record<string, string>;
   urgent?: boolean;
+  /** The number on the app icon; left as it is when not given. */
+  badge?: number;
 };
 
 type Ticket = { status: 'ok' | 'error'; details?: { error?: string } };
@@ -33,7 +35,9 @@ export class PushService {
     if (messages.length === 0) return [];
     if (this.config.get('PUSH_TRANSPORT') !== 'expo') {
       for (const m of messages)
-        this.logger.info(`Push (not sent, local only) to ${m.to}: ${m.title}`);
+        this.logger.info(
+          `Push (not sent, local only) to ${m.to}: ${m.title} | ${m.body}${m.badge !== undefined ? ` | badge ${m.badge}` : ''}`,
+        );
       return [];
     }
     const dead: string[] = [];
@@ -60,6 +64,7 @@ export class PushService {
             data: m.data ?? {},
             sound: 'default',
             priority: m.urgent ? 'high' : 'default',
+            ...(m.badge !== undefined ? { badge: m.badge } : {}),
             // The app makes this Android channel so urgent alerts can't be muted with the rest.
             ...(m.urgent ? { channelId: 'urgent' } : {}),
           })),

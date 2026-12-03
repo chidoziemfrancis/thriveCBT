@@ -42,11 +42,19 @@ export const PUSH = {
     body: 'You can join the call now.',
     data: { type: 'checkIn' },
   },
-  messageForStudent: {
+  messageForStudent: (unread: number): Push => ({
     title: 'New message',
-    body: 'Your researcher sent you a message. Open ThriveCBT to read it.',
+    body:
+      unread > 1
+        ? `Your researcher sent you ${unread} messages. Open ThriveCBT to read them.`
+        : 'Your researcher sent you a message. Open ThriveCBT to read it.',
     data: { type: 'message' },
-  },
+  }),
+  sessionWaiting: (sessionId: number): Push => ({
+    title: 'Your session is waiting',
+    body: `Session ${sessionId} is still there whenever you have a few minutes.`,
+    data: { type: 'session', sessionId: String(sessionId) },
+  }),
   finalPhq9: {
     title: 'One last questionnaire',
     body: 'You’ve finished all 8 sessions. Please answer the final questionnaire.',
@@ -68,11 +76,31 @@ export const PUSH = {
     body: 'Open ThriveCBT to see it.',
     data: { type: 'alert' },
   },
-  messageForResearcher: (studentId: string): Push => ({
+  messageForResearcher: (studentId: string, unread: number): Push => ({
     title: 'New message',
-    body: 'A student sent you a message. Open ThriveCBT to read it.',
+    body:
+      unread > 1
+        ? `A student sent you ${unread} messages. Open ThriveCBT to read them.`
+        : 'A student sent you a message. Open ThriveCBT to read it.',
     data: { type: 'message', studentId },
   }),
+  unanswered: (studentIds: string[]): Push => ({
+    title: 'A message is waiting for a reply',
+    body:
+      studentIds.length > 1
+        ? `${studentIds.length} students have been waiting a day for your reply.`
+        : 'A student has been waiting a day for your reply.',
+    data:
+      studentIds.length === 1
+        ? { type: 'message', studentId: studentIds[0] }
+        : { type: 'message' },
+  }),
+  alertStillWaiting: {
+    title: 'Urgent alert still waiting',
+    body: 'An urgent alert hasn’t been opened for 2 hours. The study lead has been told.',
+    data: { type: 'alert' },
+    urgent: true,
+  },
   callOpen: {
     title: 'Your check-in is starting',
     body: 'You can join the call now.',

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import {
+  MessageSender,
   Phq9Kind,
   type PushPlatform,
   UserRole,
@@ -136,6 +137,73 @@ export class PushRepository {
       rows.flatMap((row) =>
         row._max.at ? [[row.studentId, row._max.at] as const] : [],
       ),
+    );
+  }
+
+  async finishedSessions(
+    studentIds: string[],
+  ): Promise<Map<string, Set<number>>> {
+    const rows = await this.prisma.sessionProgress.findMany({
+      where: { studentId: { in: studentIds }, completedAt: { not: null } },
+      select: { studentId: true, sessionId: true },
+    });
+    const done = new Map<string, Set<number>>();
+    for (const row of rows) {
+      const set = done.get(row.studentId) ?? new Set<number>();
+      set.add(row.sessionId);
+      done.set(row.studentId, set);
+    }
+    return done;
+  }
+
+  /** Unread messages for someone: in one thread when `studentId` is given, else in all of theirs. */
+  unreadFor(
+    userId: string,
+    role: 'student' | 'researcher',
+    studentId?: string,
+  ) {
+    return this.prisma.message.count({
+      where:
+        role === 'student'
+          ? {
+              studentId: userId,
+              sender: MessageSender.RESEARCHER,
+              readAt: null,
+            }
+          : {
+              researcherId: userId,
+              sender: MessageSender.STUDENT,
+              readAt: null,
+              ...(studentId ? { studentId } : {}),
+            },
+    });
+  }
+
+  /** The newest message of each thread active since `since`. */
+  async newestMessages(since: Date) {
+    const rows = await this.prisma.message.findMany({
+      where: { sentAt: { gte: since } },
+      orderBy: { sentAt: 'desc' },
+      distinct: ['studentId', 'researcherId'],
+      select: {
+        id: true,
+        studentId: true,
+        researcherId: true,
+        sender: true,
+        sentAt: true,
+        student: {
+          select: {
+            status: true,
+            assignment: { select: { researcherId: true } },
+          },
+        },
+      },
+    });
+    // Only threads with the student's current researcher, while they're still in the study.
+    return rows.filter(
+      (row) =>
+        row.student.status === UserStatus.ACTIVE &&
+        row.student.assignment?.researcherId === row.researcherId,
     );
   }
 

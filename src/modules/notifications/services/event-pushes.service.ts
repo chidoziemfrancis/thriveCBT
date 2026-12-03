@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 
 import {
+  ALERT_ESCALATED,
   ALERT_RAISED,
+  AlertEscalatedEvent,
   AlertRaisedEvent,
 } from '../../../events/alert-requested.event.js';
 import {
@@ -26,6 +28,8 @@ import { PUSH } from '../constants/push-texts.js';
 import { PushRepository } from '../repositories/push.repository.js';
 import { NotifierService } from './notifier.service.js';
 
+const MESSAGE_PUSH_GAP_MS = 5 * 60_000;
+
 // Not awaited, so a slow push never holds up the request that caused it.
 @Injectable()
 export class EventPushesService {
@@ -47,13 +51,36 @@ export class EventPushesService {
     const to = toResearcher ? thread.researcherId : thread.studentId;
     // The app is open and showing it live already.
     if (this.live.isOnline(to)) return;
-    void this.notifier.notify(
-      [to],
-      toResearcher
-        ? PUSH.messageForResearcher(thread.studentId)
-        : PUSH.messageForStudent,
-      'messages',
-    );
+    void this.pushMessage(to, toResearcher, thread.studentId);
+  }
+
+  // At most one push per thread every few minutes, so a burst of messages buzzes once.
+  private async pushMessage(
+    to: string,
+    toResearcher: boolean,
+    studentId: string,
+    now = new Date(),
+  ): Promise<void> {
+    const role = toResearcher ? 'researcher' : 'student';
+    try {
+      const [inThread, badge] = await Promise.all([
+        this.repository.unreadFor(to, role, studentId),
+        this.repository.unreadFor(to, role),
+      ]);
+      const slot = Math.floor(now.getTime() / MESSAGE_PUSH_GAP_MS);
+      const push = toResearcher
+        ? PUSH.messageForResearcher(studentId, inThread)
+        : PUSH.messageForStudent(inThread);
+      await this.notifier.notifyOnce(
+        to,
+        `message:${studentId}:${slot}`,
+        { ...push, badge },
+        'messages',
+        now,
+      );
+    } catch {
+      // NotifierService logs send failures; a failed count just means no push this time.
+    }
   }
 
   @OnEvent(CHECK_IN_CHANGED)
@@ -71,6 +98,11 @@ export class EventPushesService {
       [researcherId],
       urgent ? PUSH.urgentAlert : PUSH.alert,
     );
+  }
+
+  @OnEvent(ALERT_ESCALATED)
+  onEscalated({ researcherId }: AlertEscalatedEvent): void {
+    void this.notifier.notify([researcherId], PUSH.alertStillWaiting);
   }
 
   @OnEvent(STUDENT_WITHDRAWN)
