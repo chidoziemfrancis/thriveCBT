@@ -2,16 +2,18 @@
 /// per week sharing a seriesId. Cancelling keeps the row with cancelledAt, so the study keeps a
 /// record. The note is shown to the student with the booking, so it isn't encrypted.
 model CheckIn {
-  id           String    @id @default(uuid(7)) @db.Uuid
-  researcherId String    @map("researcher_id") @db.Uuid
-  studentId    String    @map("student_id") @db.Uuid
-  startsAt     DateTime  @map("starts_at")
-  durationMin  Int       @map("duration_min")
-  note         String?
-  seriesId     String?   @map("series_id") @db.Uuid
-  cancelledAt  DateTime? @map("cancelled_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  researcherId       String    @map("researcher_id") @db.Uuid
+  studentId          String    @map("student_id") @db.Uuid
+  startsAt           DateTime  @map("starts_at")
+  durationMin        Int       @map("duration_min")
+  note               String?
+  seriesId           String?   @map("series_id") @db.Uuid
+  cancelledAt        DateTime? @map("cancelled_at")
+  studentJoinedAt    DateTime? @map("student_joined_at")
+  researcherJoinedAt DateTime? @map("researcher_joined_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
 
   researcher User          @relation("CheckInsBooked", fields: [researcherId], references: [id], onDelete: Cascade)
   student    User          @relation("CheckInsAttended", fields: [studentId], references: [id], onDelete: Cascade)

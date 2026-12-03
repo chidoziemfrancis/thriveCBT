@@ -30,6 +30,7 @@ import { ThoughtsModule } from './modules/thoughts/thoughts.module.js';
 import { WellbeingModule } from './modules/wellbeing/wellbeing.module.js';
 import { WithdrawalModule } from './modules/withdrawal/withdrawal.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { VideoModule } from './modules/video/video.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RATE_LIMIT } from './shared/constants/rate-limits.js';
 import { CryptoModule } from './shared/crypto/crypto.module.js';
@@ -82,6 +83,7 @@ const ACCESS_TOKEN_TTL = '15m';
     ChatModule,
     LiveModule,
     NotificationsModule,
+    VideoModule,
     JobsModule,
   ],
   providers: [

@@ -254,7 +254,15 @@ export class CheckInsService {
         id: row.id,
         startsAt: row.startsAt.toISOString(),
         durationMin: row.durationMin,
-        attended: row.callNote?.attended ?? null,
+        // Without a note, the video joins say whether the student came once the call is over.
+        attended:
+          row.callNote?.attended ??
+          (row.studentJoinedAt
+            ? true
+            : row.startsAt.getTime() + row.durationMin * MINUTE_MS <=
+                now.getTime()
+              ? false
+              : null),
         minutes: row.callNote?.minutes ?? null,
         feedback: row.feedback
           ? { rating: row.feedback.rating, note: open(row.feedback.note) }

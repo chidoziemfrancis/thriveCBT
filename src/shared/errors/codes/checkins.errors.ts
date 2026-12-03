@@ -26,6 +26,11 @@ export const CHECKIN_ERRORS = {
     status: HttpStatus.CONFLICT,
     message: 'This check-in hasn’t started yet.',
   },
+  ENDED: {
+    code: 'CHECKIN_ENDED',
+    status: HttpStatus.CONFLICT,
+    message: 'This check-in has already finished.',
+  },
   FEEDBACK_ALREADY_SENT: {
     code: 'FEEDBACK_ALREADY_SENT',
     status: HttpStatus.CONFLICT,

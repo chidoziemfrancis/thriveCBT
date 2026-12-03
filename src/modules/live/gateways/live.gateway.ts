@@ -19,6 +19,10 @@ import {
   type ChatMessageSavedEvent,
   type ChatReadEvent,
 } from '../../../events/chat.events.js';
+import {
+  CALL_JOINED,
+  type CallJoinedEvent,
+} from '../../../events/call.events.js';
 import { Public } from '../../../shared/decorators/public.decorator.js';
 import { MessagesRepository } from '../../chat/repositories/messages.repository.js';
 import { typingSchema } from '../dto/live.dto.js';
@@ -132,6 +136,23 @@ export class LiveGateway
       studentId: thread.studentId,
       message,
     });
+  }
+
+  @OnEvent(CALL_JOINED)
+  callJoined({
+    checkInId,
+    studentId,
+    researcherId,
+    by,
+  }: CallJoinedEvent): void {
+    this.connections.send(
+      [by === 'student' ? researcherId : studentId],
+      'call',
+      {
+        checkInId,
+        by,
+      },
+    );
   }
 
   @OnEvent(CHAT_READ)
