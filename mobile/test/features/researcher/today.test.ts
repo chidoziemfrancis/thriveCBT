@@ -2,14 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { Call, CaseloadStudent } from '@/features/researcher/caseload';
 import { mockCaseload } from './fixtures/mockCaseload';
-import {
-  INACTIVE_DAYS,
-  callState,
-  callsToday,
-  greeting,
-  needsYou,
-  nextCall,
-} from '@/features/researcher/todayLogic';
+import { callState, callsToday, greeting, nextCall } from '@/features/researcher/todayLogic';
 
 const now = new Date(2026, 10, 3, 13, 0);
 
@@ -29,7 +22,6 @@ function student(patch: Partial<CaseloadStudent> = {}): CaseloadStudent {
     moods: [],
     sessions: {},
     pastCalls: [],
-    messages: [],
     ...patch,
   };
 }
@@ -37,37 +29,6 @@ function student(patch: Partial<CaseloadStudent> = {}): CaseloadStudent {
 function call(startsAt: string, durationMin = 30): Call {
   return { id: startsAt, studentId: 's1', startsAt, durationMin };
 }
-
-describe('needsYou', () => {
-  it('flags question 9 above zero as urgent, and puts it first', () => {
-    const items = needsYou(
-      [
-        student({ id: 'quiet', lastActiveAt: at(INACTIVE_DAYS + 1) }),
-        student({ id: 'risk', phq9: { answers: [], score: 9, item9: 1, at: at(1) } }),
-      ],
-      now
-    );
-    expect(items.map((i) => [i.student.id, i.urgent])).toEqual([
-      ['risk', true],
-      ['quiet', false],
-    ]);
-  });
-
-  it('flags long inactivity and severe scores, but not students who are fine', () => {
-    const items = needsYou(
-      [
-        student({ id: 'quiet', lastActiveAt: at(6) }),
-        student({ id: 'severe', phq9: { answers: [], score: 21, item9: 0, at: at(3) } }),
-        student({ id: 'fine' }),
-      ],
-      now
-    );
-    expect(items.map((i) => i.reason)).toEqual([
-      'Not active for 6 days',
-      'Severe PHQ-9 score (21)',
-    ]);
-  });
-});
 
 describe('callState', () => {
   const c = call(at(0, 14));
@@ -106,9 +67,8 @@ describe('greeting', () => {
 
 describe('mock caseload', () => {
   // The Today screen should always have something in each section to show.
-  it('has someone who needs attention and calls today', () => {
-    const { students, calls } = mockCaseload(now);
-    expect(needsYou(students, now).some((i) => i.urgent)).toBe(true);
+  it('has calls today', () => {
+    const { calls } = mockCaseload(now);
     expect(callsToday(calls, now).length).toBeGreaterThan(0);
   });
 });

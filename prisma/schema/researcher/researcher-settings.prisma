@@ -6,6 +6,8 @@ model ResearcherSettings {
   hours          Json
   notifyMessages Boolean  @default(true) @map("notify_messages")
   notifyCalls    Boolean  @default(true) @map("notify_calls")
+  /// IANA time zone the hours are in, e.g. Africa/Lagos, so bookings can be checked against them.
+  timeZone       String   @default("Africa/Lagos") @map("time_zone")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 

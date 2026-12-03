@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
-const mockGet = jest.fn<(url: string) => Promise<{ data: unknown }>>();
-jest.mock('@/lib/axios', () => ({ api: { get: (url: string) => mockGet(url) } }));
+const mockGet = jest.fn<(url: string, config?: unknown) => Promise<{ data: unknown }>>();
+const mockPost = jest.fn<(url: string, body: unknown) => Promise<{ data: unknown }>>();
+jest.mock('@/lib/axios', () => ({
+  api: {
+    get: (url: string, config?: unknown) => mockGet(url, config),
+    post: (url: string, body: unknown) => mockPost(url, body),
+  },
+}));
 
 import { researcherService } from '@/features/researcher/api/researcher.service';
 import { toCaseloadStudent } from '@/features/researcher/utils/toCaseloadStudent';
@@ -30,6 +36,7 @@ const phq9 = {
 
 beforeEach(() => {
   mockGet.mockReset();
+  mockPost.mockReset();
 });
 
 describe('toCaseloadStudent', () => {
@@ -57,6 +64,7 @@ describe('toCaseloadStudent', () => {
           updatedAt: 'x',
         },
       ],
+      calls: [],
     });
     expect(student).toEqual({
       id: 'kemi',
@@ -71,7 +79,6 @@ describe('toCaseloadStudent', () => {
         1: { done: ['intro'], answers: { q1: 2 }, completedAt: '2026-11-20T09:00:00.000Z' },
       },
       pastCalls: [],
-      messages: [],
     });
     expect('journal' in student).toBe(false);
   });
@@ -83,6 +90,7 @@ describe('toCaseloadStudent', () => {
       epqr: null,
       moods: [],
       sessions: [],
+      calls: [],
     });
     expect(student).toMatchObject({
       name: 'Student',
@@ -107,12 +115,24 @@ describe('researcherService', () => {
     await expect(researcherService.getEmergencyContact('kemi')).resolves.toMatchObject({
       name: 'Ngozi',
     });
-    expect(mockGet).toHaveBeenCalledWith('/researcher/students/kemi/emergency-contact');
+    expect(mockGet).toHaveBeenCalledWith('/researcher/students/kemi/emergency-contact', undefined);
+  });
+
+  it('loads every alert, open and handled, and saves what was done to the alert', async () => {
+    mockGet.mockResolvedValue({ data: { items: [] } });
+    mockPost.mockResolvedValue({ data: { id: 'e1' } });
+    await researcherService.listAlerts();
+    expect(mockGet).toHaveBeenCalledWith('/researcher/alerts', { params: { status: 'all' } });
+    await researcherService.addAlertEvent('a1', { type: 'note', text: 'Called her' });
+    expect(mockPost).toHaveBeenCalledWith('/researcher/alerts/a1/events', {
+      type: 'note',
+      text: 'Called her',
+    });
   });
 
   it('reads a student’s parts at their own routes', async () => {
     mockGet.mockResolvedValue({ data: { items: [] } });
     await researcherService.getMoods('a/b');
-    expect(mockGet).toHaveBeenCalledWith('/researcher/students/a%2Fb/moods');
+    expect(mockGet).toHaveBeenCalledWith('/researcher/students/a%2Fb/moods', undefined);
   });
 });

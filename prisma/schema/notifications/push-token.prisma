@@ -1,0 +1,33 @@
+model PushToken {
+  token      String       @id
+  userId     String       @map("user_id") @db.Uuid
+  platform   PushPlatform
+  lastSeenAt DateTime     @default(now()) @map("last_seen_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+
+model PushSent {
+  userId String   @map("user_id") @db.Uuid
+  key    String
+  sentAt DateTime @default(now()) @map("sent_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([sentAt])
+  @@map("push_sent")
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
+
+  @@map("push_platform")
+}

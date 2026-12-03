@@ -7,9 +7,10 @@ import Button from '@/components/ui/Button';
 import ChoiceButton from '@/components/ui/ChoiceButton';
 import Screen from '@/components/ui/Screen';
 import TextField from '@/components/ui/TextField';
-import { OUTCOME_LABELS, type CallOutcome, callRecord } from '@/features/researcher/callLog';
-import { logCall } from '@/features/researcher/callLogStore';
-import { useResearcher } from '@/features/researcher/useResearcher';
+import { OUTCOME_LABELS, type CallOutcome, callNote } from '@/features/researcher/callLog';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
+import { useCall } from '@/features/researcher/hooks/useCall';
+import { useSaveCallNote } from '@/features/researcher/hooks/useCheckIns';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, type } from '@/theme';
 
@@ -17,13 +18,16 @@ type Choice = CallOutcome | 'missed';
 
 export default function CallNoteScreen() {
   const params = useLocalSearchParams<{ callId: string; seconds?: string; joined?: string }>();
-  const { students, calls } = useResearcher();
-  const [call] = useState(() => calls.find((c) => c.id === params.callId));
-  const student = call && students.find((s) => s.id === call.studentId);
+  const { call, student, isLoading, error, refetch } = useCall(params.callId);
+  const saveNote = useSaveCallNote();
   const joined = params.joined === '1';
   const seconds = Number(params.seconds) || 0;
   const [choice, setChoice] = useState<Choice | null>(joined ? null : 'missed');
   const [note, setNote] = useState('');
+
+  if ((!call || !student) && (isLoading || error)) {
+    return <StudentLoading error={error} onRetry={refetch} />;
+  }
 
   if (!call || !student) {
     return (
@@ -37,14 +41,29 @@ export default function CallNoteScreen() {
   const first = student.name.split(' ')[0];
   const minutes = Math.max(1, Math.round(seconds / 60));
 
-  function save(attended: boolean, outcome?: CallOutcome, text?: string, then?: 'book') {
-    logCall(callRecord(call!, { attended, seconds, outcome, note: text }));
-    haptics.success();
+  function leave(then?: 'book') {
     if (then === 'book') {
       router.replace({ pathname: '/researcher/schedule', params: { studentId: student!.id } });
     } else {
       router.replace({ pathname: '/researcher/student/[id]', params: { id: student!.id } });
     }
+  }
+
+  function save(attended: boolean, outcome?: CallOutcome, text?: string, then?: 'book') {
+    if (saveNote.isPending) return;
+    saveNote.mutate(
+      {
+        id: call!.id,
+        studentId: student!.id,
+        body: callNote({ attended, seconds, outcome, note: text }),
+      },
+      {
+        onSuccess: () => {
+          haptics.success();
+          leave(then);
+        },
+      }
+    );
   }
 
   function saveChoice(then?: 'book') {
@@ -57,7 +76,8 @@ export default function CallNoteScreen() {
     <Screen
       footer={
         <>
-          <Button disabled={!choice} onPress={() => saveChoice()}>
+          {saveNote.isError && <Text style={styles.error}>{saveNote.error.message}</Text>}
+          <Button disabled={!choice} loading={saveNote.isPending} onPress={() => saveChoice()}>
             Save
           </Button>
           {choice === 'concerns' && (
@@ -97,7 +117,7 @@ export default function CallNoteScreen() {
           placeholder={`What you talked about with ${first}`}
           multiline
           textAlignVertical="top"
-          maxLength={1000}
+          maxLength={2000}
           style={styles.noteInput}
         />
         <Text style={styles.hint}>Only you and the study team can see this.</Text>
@@ -108,6 +128,7 @@ export default function CallNoteScreen() {
 
 const styles = StyleSheet.create({
   missing: { marginTop: 24 },
+  error: { fontFamily: fonts.bold, fontSize: 13, color: colors.danger, textAlign: 'center' },
   header: { gap: 4, marginTop: 16 },
   meta: { fontFamily: fonts.medium, fontSize: 14, color: colors.inkMuted },
   choices: { gap: 10, marginTop: 24 },

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
+import { isTimeZone } from '../../../../shared/time/local-time.js';
+
 const DAY_MINUTES = 24 * 60;
+
+/** The study runs in Nigeria. */
+export const DEFAULT_TIME_ZONE = 'Africa/Lagos';
 
 /** One weekday's hours, in minutes from midnight. */
 export const dayHoursSchema = z
@@ -15,8 +20,13 @@ export const researcherSettingsSchema = z.object({
   /** Seven entries, index 0 (Sunday) to 6 (Saturday), as the app counts days. */
   hours: z.array(dayHoursSchema).length(7),
   notify: z.object({ messages: z.boolean(), calls: z.boolean() }),
+  /** Where the hours are, e.g. Africa/Lagos, so bookings can be checked against them. */
+  timeZone: z
+    .string()
+    .refine(isTimeZone, 'Unknown time zone')
+    .default(DEFAULT_TIME_ZONE),
 });
-export type ResearcherSettingsDto = z.infer<typeof researcherSettingsSchema>;
+export type ResearcherSettingsDto = z.output<typeof researcherSettingsSchema>;
 
 /** Weekdays 9:00 to 17:00, the same defaults as the app. */
 export const DEFAULT_HOURS: ResearcherSettingsDto['hours'] = [

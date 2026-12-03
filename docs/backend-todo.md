@@ -285,36 +285,109 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] The student list's `openAlerts` leaves out handled alerts
 - [x] Inactivity check (5 quiet days, one gentle alert per quiet spell); scheduled daily with the B6 jobs
 - [x] Fix: a user has one ResearcherSettings, not a list
-- [ ] App: alerts and their handling come from the server (waiting for the go-ahead)
+- [x] App: alerts and what's done about them come from the server; nothing is worked out or stored on the phone any more
+
+### B5.5 Check-in calls · `feat/checkins-api`
+
+- [x] CheckIn, CallNote and CallFeedback models; researcher settings gain a time zone (Lagos by default)
+- [x] Researcher: list, book (once or weekly until the 8 weeks end), move, cancel, write up a call; a student's past calls
+- [x] Inside working hours in the researcher's time zone, no overlaps, nothing in the past; notes and feedback encrypted
+- [x] Student: upcoming check-ins, and feedback once after a call
+- [x] App: bookings, moving, cancelling, call notes and past calls come from the server; calls not yet written up can be written up from the call log
+- [x] App: the student's next call and their feedback come from the server; the call id goes through the lobby and call to the feedback screen
+- [x] App: researcher settings send the phone's time zone, and it is saved again when it changes
 
 ### Still to do in B5
 
-- [ ] Models: CheckIn, CallNote, CallFeedback (EmergencyContact done in B4.4b-1, ResearcherSettings in B5.1)
-- [ ] Modules: `checkins` (`bookings/`, `call-notes/`, `feedback/`, `availability/`)
 - [ ] Admin routes: `students/`, `overview/`
 - [ ] App: researcher side switched from the mock caseload to the API
 
 ## B6 Live features · `feat/live`
 
-- [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
+### B6.1 Chat, the basics · `feat/chat-api`
 
-- [ ] Models: Message, PushToken, NotificationPreference
-- [ ] `chat` module with WebSocket gateway; risk words flagged on the server
-- [ ] `notifications` module and `integrations/push/` (Expo)
-- [ ] `src/jobs/`: daily reminders, inactivity alerts, token cleanup
-- [ ] App: chat, push sign-up, reminders switched over
+- [x] Message (text encrypted, id made on the phone) and ChatFollowUp models
+- [x] Student: their messages 50 at a time, send, mark read; nothing to send to before matching
+- [x] Researcher: inbox of their own students (flagged, then unread, then newest), a conversation, reply, mark read, follow-up mark
+- [x] Risk words checked on the server: the message is saved and flagged, and the researcher gets an urgent alert (never blocked)
+- [x] Sending the same id twice never makes a second copy
+- [x] App: chat on both sides from the server, checked every 5 seconds while open (live in B6.3); the fake replies and phone-only researcher chat are gone
+
+### B6.3 Live chat · `feat/live-chat`
+
+- [x] WebSocket at `/v1/live`, signed in with the access token when it connects
+- [x] New messages, read ticks and typing pushed at once to both people, on every phone they use
+- [x] Typing only reaches a matched researcher or student; dead connections dropped after 30 seconds
+- [x] App: one connection while signed in (closed in the background, reconnects with a fresh login), messages, ticks and typing live on both sides, and checking every 5 seconds only while the connection is down
+
+### B6.2 Sending with bad signal · `feat/chat-outbox-app`
+
+- [x] No server change: phone-made ids already make a resend return the saved message, never a copy
+- [x] App: messages wait on the phone (kept if the app closes) with a clock until the server has them, go out oldest first when the connection comes back, and show "Not sent" with try again or delete when the server refuses one
+
+### B6.4 Push notifications · `feat/push-api`
+
+- [x] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's settings (urgent alerts always send); no message push while the app is open
+- [x] Models: PushToken, PushSent (settings already live on the profiles, so no NotificationPreference); a student's time zone on their profile
+- [x] `notifications` module and `integrations/push/` (Expo; `PUSH_TRANSPORT=log` prints instead)
+- [x] `src/jobs/`: reminders every 5 minutes (mood, new session, check-in in 1 hour and when Join opens, final PHQ-9), inactivity alerts each morning, old tokens cleared nightly
+- [x] Added on 2026-12-03: urgent alerts unopened for 2 hours go to the study lead; a researcher is reminded of a message waiting a day (in working hours); a student is nudged 3 days into a session they haven't finished; message pushes bundled and carry the icon count
+- [x] App: push sign-up (students when they allow reminders, researchers when they first sign in), the token and time zone refreshed each time the app opens and removed on sign-out, the urgent Android channel, a tapped push opens the right screen, the icon shows unread messages
+- [ ] Real pushes on a phone: a new development build (the `expo-notifications` plugin is new), a Firebase project's `google-services.json` for Android, and Expo's APNs key for iOS; then `PUSH_TRANSPORT=expo` on the server
 
 ## B7 Launch · `feat/launch`
 
-- [ ] `video` module and `integrations/video/` (Daily.co)
-- [ ] `export` module (lead only, no names)
-- [ ] Data deletion on withdrawal
-- [ ] Admin routes: `settings/` (StudySetting model), `audit-log/`
-- [ ] Hosting: staging and production, managed PostgreSQL, daily backups, secrets store, uptime alerts
+Done in this order; each phase builds the server first, then the app. B7.4 waits on where study data must be stored.
+
+### B7.1 Video check-ins · `feat/video`
+
+Needs: a Daily.co account and API key (until then `VIDEO_TRANSPORT=log` gives a pretend room).
+
+- [x] `video` module and `integrations/video/` (Daily.co): one private room per check-in, made when it's first joined
+- [x] Join for both sides: a short-lived token, only from 10 minutes before the start until the booked end, only for that check-in's researcher and student
+- [x] Who joined, recorded on join; a missed call shows in the call log on its own
+- [ ] How long each person stayed, from Daily's webhooks (once the account exists)
+- [x] Pushes held back from B6: call started (student), student waiting (researcher), missed check-in (student), "How was your check-in?" after the call
+- [x] App: real video through Daily in the call screens, an incoming-call card while the app is open, and the call and feedback pushes open the right screen; Expo Go and the server's log mode still show the demo call
+- [ ] A real call on two phones, once the Daily key is set and a development build is made
+
+### B7.2 Your data and leaving the study · `feat/data-rights`
+
+Needs: the study team's answer on what is kept for the study and what is deleted when a student withdraws (ethics approval).
+
+- [ ] Download my data: a student's own data as a file, the journal included
+- [ ] Data deletion on withdrawal, following the study team's answer: deleted rows gone for good, kept rows cut off from the person
+- [ ] Researchers no longer see a withdrawn student, beyond what the study must keep
+- [ ] App: the download and withdrawal screens wired to the server
+
+### B7.3 Study lead tools · `feat/lead-tools`
+
+Needs: the study team's list of fields for the export.
+
+- [ ] `export` module: study data for analysis, lead only, no names or contact details, every export recorded
+- [ ] Admin routes: `settings/` (helplines and campus contacts; StudySetting model), `audit-log/`
+- [ ] Admin routes held from B5.6: `students/`, `overview/`
+- [ ] The app reads helplines and campus contacts from the server instead of a fixed list
+
+### B7.4 Hosting · `feat/hosting`
+
+Needs: Dr Akande's answer on where study data must be stored.
+
+- [ ] Staging and production, managed PostgreSQL, daily backups, secrets in the host's store, uptime alerts
 - [ ] Trust the hosting proxy (`app.set('trust proxy', …)`) so rate limits count each device, not the proxy
-- [ ] Runbooks: restore a backup, rotate a key, crisis alerts not arriving
+- [ ] Deploys from CI, with migrations run on each deploy
+- [ ] Real email and push: Unosend domain verified, `PUSH_TRANSPORT=expo`, Firebase and Expo's iOS push key
+- [ ] App: production builds pointed at the hosted server
+
+### B7.5 Go-live · `feat/go-live`
+
+Needs: the study team's helpline numbers, voice tracks, risk-word list and wording review.
+
 - [ ] Security review
-- [ ] App: turn off open-all-sessions testing; real helpline numbers and voice tracks
+- [ ] Runbooks: restore a backup, rotate a key, crisis alerts not arriving
+- [ ] Remove the mock accounts
+- [ ] App: turn off open-all-sessions testing; real helpline numbers and voice tracks; reviewed wording
+- [ ] A full run-through on real phones, then builds for participants
 
 ## Web side (parked)
 

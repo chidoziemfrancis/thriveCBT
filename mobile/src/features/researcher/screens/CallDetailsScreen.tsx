@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CameraIcon, CheckIcon } from '@/components/icons';
@@ -9,9 +8,10 @@ import Screen from '@/components/ui/Screen';
 import { JOIN_EARLY_MIN } from '@/features/checkin/checkinLogic';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
 import { dayLabel } from '@/features/researcher/schedule';
-import { cancelCall } from '@/features/researcher/scheduleStore';
+import StudentLoading from '@/features/researcher/components/StudentLoading';
+import { useCall } from '@/features/researcher/hooks/useCall';
+import { useCancelCheckIn } from '@/features/researcher/hooks/useCheckIns';
 import { callState } from '@/features/researcher/todayLogic';
-import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -25,11 +25,13 @@ function time(iso: string) {
  */
 export default function CallDetailsScreen() {
   const { callId, booked } = useLocalSearchParams<{ callId: string; booked?: string }>();
-  const { students, calls, now } = useResearcher();
-  // Kept once found, so the screen can still say what was cancelled after the call is gone.
-  const [call] = useState(() => calls.find((c) => c.id === callId));
-  const [cancelled, setCancelled] = useState(false);
-  const student = call && students.find((s) => s.id === call.studentId);
+  const { call, student, now, isLoading, error, refetch } = useCall(callId);
+  const cancel = useCancelCheckIn();
+  const cancelled = cancel.isSuccess;
+
+  if ((!call || !student) && (isLoading || error)) {
+    return <StudentLoading error={error} onRetry={refetch} />;
+  }
 
   if (!call || !student) {
     return (
@@ -50,11 +52,7 @@ export default function CallDetailsScreen() {
       {
         text: 'Cancel call',
         style: 'destructive',
-        onPress: () => {
-          cancelCall(call!.id);
-          haptics.tap();
-          setCancelled(true);
-        },
+        onPress: () => cancel.mutate(call!.id, { onSuccess: () => haptics.tap() }),
       },
     ]);
   }
@@ -88,6 +86,7 @@ export default function CallDetailsScreen() {
                 {live ? 'Join call' : `Opens ${JOIN_EARLY_MIN} min before`}
               </Text>
             </Pressable>
+            {cancel.isError && <Text style={styles.error}>{cancel.error.message}</Text>}
             <View style={styles.actions}>
               <Pressable
                 accessibilityRole="button"
@@ -104,6 +103,7 @@ export default function CallDetailsScreen() {
               </Pressable>
               <Pressable
                 accessibilityRole="button"
+                disabled={cancel.isPending}
                 onPress={confirmCancel}
                 style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
               >
@@ -205,6 +205,7 @@ const styles = StyleSheet.create({
   },
   joinLocked: { backgroundColor: colors.surfaceMuted },
   joinText: { fontFamily: fonts.bold, fontSize: 16, color: colors.onPrimary },
+  error: { fontFamily: fonts.bold, fontSize: 13, color: colors.danger, textAlign: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 32 },
   action: { paddingVertical: 8 },
   actionText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },

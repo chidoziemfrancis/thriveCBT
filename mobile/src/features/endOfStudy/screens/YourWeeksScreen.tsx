@@ -6,7 +6,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import Mascot from '@/components/mascot/Mascot';
 import Button from '@/components/ui/Button';
 import Screen from '@/components/ui/Screen';
-import { getCheckInHistory } from '@/features/checkin/checkinStore';
+import { getCheckInHistory } from '@/features/checkin/store/feedbackHistory';
 import { allPracticeDays, sessionsFinished } from '@/features/endOfStudy/endOfStudy';
 import { usePracticeData } from '@/features/homework/hooks/usePracticeData';
 import { useSessionProgress } from '@/features/sessions/store/progressStore';

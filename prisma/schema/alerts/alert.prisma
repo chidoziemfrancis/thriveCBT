@@ -1,7 +1,6 @@
 model Alert {
   id           String    @id @default(uuid(7)) @db.Uuid
   studentId    String    @map("student_id") @db.Uuid
-  // Empty until the student is matched; the study lead is told in the meantime.
   researcherId String?   @map("researcher_id") @db.Uuid
   kind         AlertKind
   urgent       Boolean
@@ -10,6 +9,7 @@ model Alert {
   detail       String?
   sourceId     String    @map("source_id")
   raisedAt     DateTime  @default(now()) @map("raised_at")
+  escalatedAt  DateTime? @map("escalated_at")
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
@@ -34,8 +34,6 @@ enum AlertKind {
   @@map("alert_kind")
 }
 
-/// One step in how a researcher dealt with an alert. Together they're the record of what was done.
-/// A note's text is encrypted with the field key, since it's about a student's safety.
 model AlertEvent {
   id        String         @id @default(uuid(7)) @db.Uuid
   alertId   String         @map("alert_id") @db.Uuid

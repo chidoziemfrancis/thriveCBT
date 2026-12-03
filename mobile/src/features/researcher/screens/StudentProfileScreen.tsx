@@ -121,7 +121,7 @@ function comingSoon(what: string) {
 
 export default function StudentProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, calls, now, handled, isLoading, error, refetch } = useResearcher();
+  const { students, calls, now, alerts, isLoading, error, refetch } = useResearcher();
   const student = students.find((s) => s.id === id);
 
   if (!student && (isLoading || error)) return <StudentLoading error={error} onRetry={refetch} />;
@@ -135,7 +135,7 @@ export default function StudentProfileScreen() {
     );
   }
 
-  const alert = needsYou([student], now, handled)[0];
+  const alert = needsYou(alerts.filter((a) => a.student.id === student.id))[0];
   const weekMood = mostCommonMood(dailyMoods(student.moods, 7, now));
   const next = nextCallFor(student.id, calls, now);
   const callTotals = callCounts(student.pastCalls);

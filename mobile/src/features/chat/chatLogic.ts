@@ -1,5 +1,5 @@
 export type Sender = 'student' | 'researcher';
-export type MessageStatus = 'sent' | 'read';
+export type MessageStatus = 'sending' | 'failed' | 'sent' | 'read';
 
 export type Message = {
   id: string;
@@ -9,6 +9,8 @@ export type Message = {
   status: MessageStatus;
   /** Contained risk language; the researcher is alerted and the student is shown support. */
   flagged?: boolean;
+  /** Why the server refused it, when status is 'failed'. */
+  error?: string;
 };
 
 export type ChatRow =

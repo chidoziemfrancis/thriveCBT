@@ -11,6 +11,10 @@ import { useCallback, useState } from 'react';
 import AnimatedSplash, { SplashRevealedProvider } from '@/components/splash/AnimatedSplash';
 import { useRelockOnResume } from '@/features/auth/hooks/useRelockOnResume';
 import { useSessionWatch } from '@/features/auth/hooks/useSessionWatch';
+import { useOutboxSender } from '@/features/chat/hooks/useOutboxSender';
+import IncomingCall from '@/features/checkin/components/IncomingCall';
+import { usePushRegistration } from '@/features/notifications';
+import { useLiveConnection } from '@/hooks/useLiveConnection';
 import { useStudentSync } from '@/hooks/useStudentSync';
 import AppProvider from '@/providers/AppProvider';
 import { colors } from '@/theme';
@@ -31,6 +35,9 @@ export default function RootLayout() {
   useRelockOnResume();
   useSessionWatch();
   useStudentSync();
+  useLiveConnection();
+  useOutboxSender();
+  usePushRegistration();
 
   // A font that fails to load falls back to the system font rather than holding the
   // native splash on screen forever.
@@ -76,6 +83,7 @@ export default function RootLayout() {
             options={{ gestureEnabled: false, animation: 'slide_from_bottom' }}
           />
         </Stack>
+        <IncomingCall />
       </SplashRevealedProvider>
       {!splashDone && <AnimatedSplash onReveal={revealApp} onFinish={finishSplash} />}
     </AppProvider>

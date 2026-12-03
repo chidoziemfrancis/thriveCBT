@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { firstName, getMyResearcher, ResearcherPhoto } from '@/features/assignment';
-import { getNextCheckIn } from '@/features/checkin/checkinStore';
+import type { CheckIn } from '@/features/checkin/checkinLogic';
+import { useNextCheckIn } from '@/features/checkin/hooks/useMyCheckIns';
 import { currentStudyWeek } from '@/features/home/currentWeek';
 import { getOnboardingData } from '@/features/onboarding/onboardingStore';
 import SessionPhoto from '@/features/sessions/components/SessionPhoto';
@@ -14,9 +15,8 @@ import { colors, fonts } from '@/theme';
 import StepArt from './StepArt';
 import { stepText } from './stepText';
 
-function readContext() {
+function readContext(checkIn: CheckIn | null) {
   const researcher = getMyResearcher();
-  const checkIn = researcher ? getNextCheckIn(researcher.id) : null;
   return {
     name: (getOnboardingData().name ?? '').split(' ')[0],
     researcher,
@@ -60,7 +60,8 @@ function PathPreview({ week }: { week: number }) {
 }
 
 export default function InfoStepView({ step }: { step: InfoStep }) {
-  const [context] = useState(readContext);
+  const checkIn = useNextCheckIn(Boolean(getMyResearcher()));
+  const context = useMemo(() => readContext(checkIn), [checkIn]);
   const title = step.title.replace('{name}', context.name || 'there').replace(/, there$/, '');
 
   if (step.photo) {

@@ -35,6 +35,10 @@ export function configureAuth(hooks: AuthHooks) {
   auth = hooks;
 }
 
+export function currentAccessToken(): string | null {
+  return auth.getAccessToken();
+}
+
 export const REQUEST_TIMEOUT_MS = 15_000;
 
 export const api = create({

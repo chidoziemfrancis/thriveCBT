@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import type { ApiError } from '@/lib/api-error';
 
@@ -10,10 +11,25 @@ import type {
   ResearcherSettings,
 } from '../types/researcher.types';
 
+const FALLBACK_TIME_ZONE = 'Africa/Lagos';
+
+/**
+ * The phone's time zone, e.g. "Africa/Lagos". The server checks bookings against the researcher's
+ * hours in this zone, so it has to match the times the phone shows.
+ */
+export function phoneTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || FALLBACK_TIME_ZONE;
+  } catch {
+    return FALLBACK_TIME_ZONE;
+  }
+}
+
 /** Shown until the server answers; the same defaults the server starts with. */
 export const DEFAULT_SETTINGS: ResearcherSettings = {
   hours: [0, 1, 2, 3, 4, 5, 6].map((day) => DEFAULT_HOURS[day]),
   notify: { messages: true, calls: true },
+  timeZone: FALLBACK_TIME_ZONE,
 };
 
 export function useResearcherProfile() {
@@ -51,7 +67,7 @@ export function useSaveResearcherSettings() {
     ResearcherSettings,
     ResearcherSettings | undefined
   >({
-    mutationFn: researcherService.saveSettings,
+    mutationFn: (next) => researcherService.saveSettings({ ...next, timeZone: phoneTimeZone() }),
     onMutate: async (next) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<ResearcherSettings>(key);
@@ -75,4 +91,19 @@ export function withDayHours(
     ...settings,
     hours: settings.hours.map((hours, i) => (i === day ? { ...hours, ...patch } : hours)),
   };
+}
+
+/**
+ * Saves the phone's time zone when it differs from the saved one, e.g. the first time a researcher
+ * signs in or after they travel, so their hours mean the same on the phone and the server.
+ */
+export function useKeepTimeZone() {
+  const settings = useResearcherSettings().data;
+  const save = useSaveResearcherSettings();
+  const zone = phoneTimeZone();
+  const stale = settings !== undefined && settings.timeZone !== zone;
+  const { isPending, isError, mutate } = save;
+  useEffect(() => {
+    if (stale && settings && !isPending && !isError) mutate(settings);
+  }, [stale, settings, isPending, isError, mutate]);
 }

@@ -1,4 +1,3 @@
-import type { Message } from '@/features/chat/chatLogic';
 import type { Assignment } from '@/features/assignment';
 import type { MoodEntry } from '@/features/mood/utils/moodLog';
 import type { SessionRecord } from '@/features/sessions/utils/sessionLogic';
@@ -29,8 +28,6 @@ export type CaseloadStudent = {
   sessions: Record<number, SessionRecord>;
   /** Weekly check-ins that have already happened, newest first. */
   pastCalls: PastCall[];
-  /** The chat with their researcher, oldest first. */
-  messages: Message[];
 };
 
 /**
@@ -38,8 +35,13 @@ export type CaseloadStudent = {
  * mood face (0 to 4) and an optional note. Calls are never recorded.
  */
 export type PastCall = {
+  /** The booking on the server; lets an unwritten call be written up from the call log. */
+  id?: string;
   startsAt: string;
-  attended: boolean;
+  /** Null until the researcher writes up the call. */
+  attended: boolean | null;
+  /** How long the call was booked for. */
+  durationMin?: number;
   minutes?: number;
   feedback?: { rating: number | null; note?: string };
   researcherNote?: { outcome?: CallOutcome; text?: string };
@@ -63,6 +65,6 @@ export function sessionsCompleted(student: CaseloadStudent): number {
 
 /** How many check-ins happened, and how many were missed. */
 export function callCounts(calls: PastCall[]) {
-  const missed = calls.filter((c) => !c.attended).length;
+  const missed = calls.filter((c) => c.attended === false).length;
   return { total: calls.length, attended: calls.length - missed, missed };
 }

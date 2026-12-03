@@ -6,12 +6,18 @@ import { HomeIcon, JournalIcon, ProgressIcon, SessionsIcon } from '@/components/
 import ChatButton from '@/features/chat/components/ChatButton';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
+import { useChat } from '@/features/chat/hooks/useChat';
+import { useLiveStudentChat } from '@/features/chat/hooks/useLiveStudentChat';
+import { useAppBadge, usePushOpen } from '@/features/notifications';
 
 // An explicit height lets the floating chat button sit a fixed distance above the bar.
 const TAB_BAR_HEIGHT = 60;
 
 export default function StudentTabsLayout() {
   const insets = useSafeAreaInsets();
+  useLiveStudentChat();
+  usePushOpen();
+  useAppBadge(useChat().unread);
   const barHeight = TAB_BAR_HEIGHT + insets.bottom;
 
   return (

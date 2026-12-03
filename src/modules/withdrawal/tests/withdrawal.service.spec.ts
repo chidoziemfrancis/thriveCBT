@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Withdrawal } from '../../../generated/prisma/client.js';
 import type { EmailService } from '../../../integrations/email/email.service.js';
 import type { StudentsService } from '../../users/students/services/students.service.js';
@@ -37,6 +38,8 @@ function setup(matched = true) {
     repository as unknown as WithdrawalRepository,
     students as unknown as StudentsService,
     email as unknown as EmailService,
+
+    new EventEmitter2(),
   );
   return { service, repository, email };
 }

@@ -2,9 +2,10 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatIcon, HomeIcon, UsersIcon } from '@/components/icons';
-import { inboxRows } from '@/features/researcher/messagesLogic';
-import { useResearcherChat } from '@/features/researcher/researcherChatStore';
-import { useResearcher } from '@/features/researcher/useResearcher';
+import { useAppBadge, usePushOpen } from '@/features/notifications';
+import { useKeepTimeZone } from '@/features/researcher/hooks/useResearcherAccount';
+import { useConversations } from '@/features/researcher/hooks/useConversations';
+import { useLiveResearcherChat } from '@/features/researcher/hooks/useLiveResearcherChat';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts } from '@/theme';
 
@@ -13,9 +14,12 @@ const TAB_BAR_HEIGHT = 60;
 
 export default function ResearcherTabsLayout() {
   const insets = useSafeAreaInsets();
-  const { students } = useResearcher();
-  const chat = useResearcherChat();
-  const unread = inboxRows(students, chat).reduce((sum, row) => sum + row.unread, 0);
+  // The tabs stay mounted while the researcher is signed in, so this runs once for the session.
+  useKeepTimeZone();
+  useLiveResearcherChat();
+  const unread = (useConversations().data ?? []).reduce((sum, c) => sum + c.unread, 0);
+  usePushOpen();
+  useAppBadge(unread);
 
   return (
     <Tabs

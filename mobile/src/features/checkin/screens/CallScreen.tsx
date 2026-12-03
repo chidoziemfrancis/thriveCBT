@@ -3,28 +3,60 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { LifebuoyIcon } from '@/components/icons';
-import { getMyResearcher, initials, ResearcherPhoto } from '@/features/assignment';
+import { firstName, getMyResearcher, initials, ResearcherPhoto } from '@/features/assignment';
+import { checkInsService } from '@/features/checkin/api/checkins.service';
+import { callMediaProps } from '@/features/checkin/components/CallMedia';
+import CallProblem from '@/features/checkin/components/CallProblem';
 import CallView from '@/features/checkin/components/CallView';
+import { useVideoCall } from '@/features/checkin/hooks/useVideoCall';
 import { getOnboardingData } from '@/features/onboarding/onboardingStore';
 import { colors, fonts, radius } from '@/theme';
 
 export default function CallScreen() {
-  const params = useLocalSearchParams<{ mic?: string; cam?: string }>();
+  const [attempt, setAttempt] = useState(0);
+  return <StudentCall key={attempt} onRetry={() => setAttempt((n) => n + 1)} />;
+}
+
+function StudentCall({ onRetry }: { onRetry: () => void }) {
+  const params = useLocalSearchParams<{ checkInId?: string; mic?: string; cam?: string }>();
   const [{ researcher, studentName }] = useState(() => ({
     researcher: getMyResearcher(),
     studentName: getOnboardingData().name ?? '',
   }));
+  const micStartsOn = params.mic !== '0';
+  const camStartsOn = params.cam !== '0';
+  const call = useVideoCall(params.checkInId ?? '', checkInsService.join, {
+    mic: micStartsOn,
+    cam: camStartsOn,
+  });
+
+  if (call.phase === 'failed') return <CallProblem error={call.error} onRetry={onRetry} />;
+
+  const name = researcher ? firstName(researcher.name) : 'your researcher';
+  const status =
+    call.phase === 'demo'
+      ? 'Demo call · live video connects once calls go live'
+      : call.phase === 'connecting'
+        ? 'Connecting…'
+        : call.otherJoined
+          ? 'Connected'
+          : `Waiting for ${name} to join…`;
 
   return (
     <CallView
       name={researcher?.name ?? 'Your researcher'}
       photo={<ResearcherPhoto researcher={researcher} initialsStyle={styles.avatarText} />}
-      status="Demo call · live video connects once calls go live"
+      status={status}
+      connected={call.phase === 'demo' || call.otherJoined}
       selfInitials={initials(studentName)}
-      micStartsOn={params.mic !== '0'}
-      camStartsOn={params.cam !== '0'}
+      micStartsOn={micStartsOn}
+      camStartsOn={camStartsOn}
+      {...callMediaProps(call)}
       onEnd={(seconds) =>
-        router.replace({ pathname: '/call/feedback', params: { seconds: String(seconds) } })
+        router.replace({
+          pathname: '/call/feedback',
+          params: { checkInId: params.checkInId ?? '', seconds: String(seconds) },
+        })
       }
       topRight={
         <Pressable

@@ -1,42 +1,49 @@
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  email           String     @unique
-  passwordHash    String     @map("password_hash")
-  role            UserRole
-  status          UserStatus @default(ACTIVE)
-  emailVerifiedAt DateTime?  @map("email_verified_at")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
-
-  studentProfile     StudentProfile?
-  researcherProfile  ResearcherProfile?
-  invitesSent        Invite[]            @relation("InvitesSent")
-  refreshTokens      RefreshToken[]
-  emailCodes         EmailCode[]
-  auditLogs          AuditLog[]
-  consents           Consent[]
-  assignment         Assignment?         @relation("StudentAssignment")
-  caseload           Assignment[]        @relation("ResearcherCaseload")
-  phq9Results        Phq9Result[]
-  epqrResult         EpqrResult?
-  withdrawal         Withdrawal?
-  sessionProgress    SessionProgress[]
-  moodEntries        MoodEntry[]
-  journalEntries     JournalEntry[]
-  thoughtRecords     ThoughtRecord[]
-  positiveEntries    PositiveEntry[]
-  plannedActivities  PlannedActivity[]
-  toolkitItems       ToolkitItem[]
-  toolUses           ToolUse[]
-  stressEntries      StressEntry[]
-  crisisPlanProgress CrisisPlanProgress?
-  wellPlan           WellPlan?
-  emergencyContact   EmergencyContact?
-  alerts             Alert[]             @relation("StudentAlerts")
-  alertsToHandle     Alert[]             @relation("ResearcherAlerts")
-  homeworkTicks      HomeworkTick[]
-  researcherSettings ResearcherSettings?
-  alertEventsMade    AlertEvent[]        @relation("AlertEventsMade")
+  id                   String              @id @default(uuid(7)) @db.Uuid
+  email                String              @unique
+  passwordHash         String              @map("password_hash")
+  role                 UserRole
+  status               UserStatus          @default(ACTIVE)
+  emailVerifiedAt      DateTime?           @map("email_verified_at")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  studentProfile       StudentProfile?
+  researcherProfile    ResearcherProfile?
+  invitesSent          Invite[]            @relation("InvitesSent")
+  refreshTokens        RefreshToken[]
+  emailCodes           EmailCode[]
+  auditLogs            AuditLog[]
+  consents             Consent[]
+  assignment           Assignment?         @relation("StudentAssignment")
+  caseload             Assignment[]        @relation("ResearcherCaseload")
+  phq9Results          Phq9Result[]
+  epqrResult           EpqrResult?
+  withdrawal           Withdrawal?
+  sessionProgress      SessionProgress[]
+  moodEntries          MoodEntry[]
+  journalEntries       JournalEntry[]
+  thoughtRecords       ThoughtRecord[]
+  positiveEntries      PositiveEntry[]
+  plannedActivities    PlannedActivity[]
+  toolkitItems         ToolkitItem[]
+  toolUses             ToolUse[]
+  stressEntries        StressEntry[]
+  crisisPlanProgress   CrisisPlanProgress?
+  wellPlan             WellPlan?
+  emergencyContact     EmergencyContact?
+  alerts               Alert[]             @relation("StudentAlerts")
+  alertsToHandle       Alert[]             @relation("ResearcherAlerts")
+  homeworkTicks        HomeworkTick[]
+  researcherSettings   ResearcherSettings?
+  alertEventsMade      AlertEvent[]        @relation("AlertEventsMade")
+  checkInsBooked       CheckIn[]           @relation("CheckInsBooked")
+  checkInsAttended     CheckIn[]           @relation("CheckInsAttended")
+  messagesAsStudent    Message[]           @relation("MessagesAsStudent")
+  messagesAsResearcher Message[]           @relation("MessagesAsResearcher")
+  chatFollowUpsMade    ChatFollowUp[]      @relation("ChatFollowUpsMade")
+  chatFollowUpsAbout   ChatFollowUp[]      @relation("ChatFollowUpsAbout")
+  pushTokens           PushToken[]
+  pushSent             PushSent[]
 
   @@index([role])
   @@map("users")

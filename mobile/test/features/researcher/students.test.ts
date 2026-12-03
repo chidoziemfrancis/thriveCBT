@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { toStudentAlerts } from '@/features/researcher/alerts';
 import type { Call, CaseloadStudent } from '@/features/researcher/caseload';
 import {
   QUIET_DAYS,
@@ -27,7 +28,6 @@ function student(id: string, patch: Partial<CaseloadStudent> = {}): CaseloadStud
     moods: [],
     sessions: {},
     pastCalls: [],
-    messages: [],
     ...patch,
   };
 }
@@ -35,13 +35,31 @@ function student(id: string, patch: Partial<CaseloadStudent> = {}): CaseloadStud
 const students = [
   student('Bola'),
   student('Ada', { lastActiveAt: at(QUIET_DAYS) }),
-  student('Zee', { phq9: { answers: [], score: 15, item9: 1, at: at(1) } }),
+  student('Zee'),
   student('Chi', { lastActiveAt: at(7) }),
 ];
 
+const serverAlert = (id: string, studentId: string, urgent: boolean) => ({
+  id,
+  kind: urgent ? ('question9' as const) : ('inactive' as const),
+  urgent,
+  studentId,
+  studentName: studentId,
+  title: urgent ? 'Answered question 9 above zero' : 'No activity for 5 days',
+  quote: null,
+  detail: null,
+  at: at(1),
+  status: 'new' as const,
+});
+
+const alerts = toStudentAlerts(
+  [serverAlert('a1', 'Zee', true), serverAlert('a2', 'Chi', false)],
+  students
+);
+
 describe('filterStudents', () => {
   it('puts students who need the researcher first, then the rest alphabetically', () => {
-    expect(filterStudents(students, 'all', '', now).map((s) => s.id)).toEqual([
+    expect(filterStudents(students, 'all', '', now, alerts).map((s) => s.id)).toEqual([
       'Chi',
       'Zee',
       'Ada',
@@ -51,7 +69,7 @@ describe('filterStudents', () => {
 
   it('filters to those who need the researcher, or have gone quiet', () => {
     expect(
-      filterStudents(students, 'needs', '', now)
+      filterStudents(students, 'needs', '', now, alerts)
         .map((s) => s.id)
         .sort()
     ).toEqual(['Chi', 'Zee']);
@@ -69,11 +87,7 @@ describe('filterStudents', () => {
 
 describe('rowMark', () => {
   it('shows urgent first, then how long they have been quiet', () => {
-    expect(
-      rowMark(student('a', { phq9: { answers: [], score: 9, item9: 2, at: at(1) } }), now)
-    ).toEqual({
-      kind: 'urgent',
-    });
+    expect(rowMark(student('Zee'), now, alerts)).toEqual({ kind: 'urgent' });
     expect(rowMark(student('a', { lastActiveAt: at(4) }), now)).toEqual({ kind: 'quiet', days: 4 });
   });
 

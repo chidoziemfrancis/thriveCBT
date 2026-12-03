@@ -18,17 +18,20 @@ import BackButton from '@/components/ui/BackButton';
 import { ChatRow, toChatRows } from '@/features/chat/chatLogic';
 import ChatComposer from '@/features/chat/components/ChatComposer';
 import MessageBubble from '@/features/chat/components/MessageBubble';
+import TypingBubble from '@/features/chat/components/TypingBubble';
+import { useTypingSender } from '@/features/chat/hooks/useTypingSender';
+import { useTyping } from '@/features/chat/store/typingStore';
 import MoodFace from '@/features/mood/components/MoodFace';
 import { MOODS } from '@/features/mood/constants/moods';
 import { moodOnDay } from '@/features/mood/utils/moodLog';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
-import { QUICK_REPLIES, threadFor, unansweredRisk } from '@/features/researcher/messagesLogic';
 import {
-  markThreadRead,
-  sendToStudent,
-  toggleFollowUp,
-  useResearcherChat,
-} from '@/features/researcher/researcherChatStore';
+  useConversations,
+  useReadStudentThread,
+  useSetFollowUp,
+  useStudentThread,
+} from '@/features/researcher/hooks/useConversations';
+import { QUICK_REPLIES, unansweredRisk } from '@/features/researcher/messagesLogic';
 import { needsYou } from '@/features/researcher/todayLogic';
 import StudentLoading from '@/features/researcher/components/StudentLoading';
 import { useResearcher } from '@/features/researcher/useResearcher';
@@ -41,21 +44,27 @@ import { colors, fonts, radius, type } from '@/theme';
  */
 export default function ResearcherChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { students, now, handled, isLoading, error, refetch } = useResearcher();
-  const chat = useResearcherChat();
+  const { students, now, alerts, isLoading, error, refetch } = useResearcher();
   const [draft, setDraft] = useState('');
   const student = students.find((s) => s.id === id);
-
-  // Opening the conversation counts as reading it, and so does leaving it.
+  const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      if (!id) return;
-      markThreadRead(id);
-      return () => markThreadRead(id);
-    }, [id])
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
   );
-
-  const thread = useMemo(() => (student ? threadFor(student, chat) : []), [student, chat]);
+  const {
+    messages: thread,
+    hasOlder,
+    loadOlder,
+    send: sendMessage,
+  } = useStudentThread(id ?? '', focused);
+  useReadStudentThread(id ?? '', thread, focused && Boolean(student));
+  const conversation = useConversations().data?.find((c) => c.studentId === id);
+  const followUp = useSetFollowUp();
+  const typing = useTyping(id ?? '');
+  const sendTyping = useTypingSender({ studentId: id });
   // Inverted so the newest message sits at the bottom and the list opens scrolled there.
   const rows = useMemo(() => toChatRows(thread, now).reverse(), [thread, now]);
 
@@ -73,15 +82,14 @@ export default function ResearcherChatScreen() {
   }
 
   const first = student.name.split(' ')[0];
-  const flagged = chat.followUp.includes(student.id);
+  const flagged = conversation?.followUp ?? false;
   const today = moodOnDay(student.moods, now);
-  const alert = needsYou([student], now, handled)[0];
+  const alert = needsYou(alerts.filter((a) => a.student.id === student.id))[0];
   const risk = unansweredRisk(thread);
 
   function send(text: string) {
-    sendToStudent(student!.id, text);
-    setDraft('');
     haptics.tap();
+    void sendMessage.sendText(text);
   }
 
   return (
@@ -98,7 +106,7 @@ export default function ResearcherChatScreen() {
           accessibilityState={{ selected: flagged }}
           onPress={() => {
             haptics.tick();
-            toggleFollowUp(student.id);
+            followUp.mutate({ studentId: student.id, followUp: !flagged });
           }}
           hitSlop={8}
           style={[styles.flag, flagged && styles.flagOn]}
@@ -157,6 +165,9 @@ export default function ResearcherChatScreen() {
             contentContainerStyle={styles.list}
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={typing ? <TypingBubble name={first} /> : undefined}
+            onEndReached={hasOlder ? loadOlder : undefined}
+            onEndReachedThreshold={0.3}
             renderItem={({ item }) =>
               item.kind === 'day' ? (
                 <Text style={styles.day}>{item.label}</Text>
@@ -165,6 +176,8 @@ export default function ResearcherChatScreen() {
                   message={item.message}
                   lastInGroup={item.lastInGroup}
                   viewer="researcher"
+                  onRetry={sendMessage.retry}
+                  onDiscard={sendMessage.discard}
                 />
               )
             }
@@ -196,7 +209,10 @@ export default function ResearcherChatScreen() {
         <ChatComposer
           onSend={send}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(next) => {
+            setDraft(next);
+            if (next.trim()) sendTyping();
+          }}
           placeholder={`Message ${first}…`}
           showHelp={false}
         />

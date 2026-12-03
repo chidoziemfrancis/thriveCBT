@@ -17,10 +17,14 @@ import BackButton from '@/components/ui/BackButton';
 import { firstName, getMyResearcher, type ResearcherCard } from '@/features/assignment';
 import { ResearcherPhoto } from '@/features/assignment';
 import { ChatRow, REPLY_HOURS, toChatRows } from '@/features/chat/chatLogic';
-import { sendMessage, setChatOpen, useChat } from '@/features/chat/chatStore';
+import { useChat, useReadChat } from '@/features/chat/hooks/useChat';
+import { RESEARCHER_TYPING } from '@/features/chat/hooks/useLiveStudentChat';
+import { useTypingSender } from '@/features/chat/hooks/useTypingSender';
+import { containsRiskLanguage } from '@/features/chat/riskLanguage';
 import ChatComposer from '@/features/chat/components/ChatComposer';
 import MessageBubble from '@/features/chat/components/MessageBubble';
 import TypingBubble from '@/features/chat/components/TypingBubble';
+import { useTyping } from '@/features/chat/store/typingStore';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -97,26 +101,35 @@ function EmptyChat({
 }
 
 export default function ChatScreen() {
-  const { messages, typing } = useChat();
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+  const { messages, isLoading, error, refetch, hasOlder, loadOlder, send } = useChat({
+    live: focused,
+  });
+  useReadChat(messages, focused);
+  const typing = useTyping(RESEARCHER_TYPING);
+  const sendTyping = useTypingSender({});
   // Other screens can open the chat with a message ready to send.
   const { draft } = useLocalSearchParams<{ draft?: string }>();
   const [text, setText] = useState(draft ?? '');
   const researcher = useMemo(() => getMyResearcher(), []);
 
-  useFocusEffect(
-    useCallback(() => {
-      setChatOpen(true);
-      return () => setChatOpen(false);
-    }, [])
-  );
-
   // Inverted so the newest message sits at the bottom and the list opens scrolled there.
   const rows = useMemo(() => toChatRows(messages).reverse(), [messages]);
 
-  function handleSend(text: string) {
-    const sent = sendMessage(text);
+  function handleSend(message: string) {
     haptics.tap();
-    if (sent.flagged) setTimeout(() => router.push('/support'), SUPPORT_DELAY_MS);
+    // Checked here too, so support shows even when the message can't be sent.
+    const risky = containsRiskLanguage(message);
+    if (risky) setTimeout(() => router.push('/support'), SUPPORT_DELAY_MS);
+    void send.sendText(message).then((saved) => {
+      if (saved?.flagged && !risky) router.push('/support');
+    });
   }
 
   if (!researcher) {
@@ -143,7 +156,20 @@ export default function ChatScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {messages.length === 0 ? (
+        {messages.length === 0 && (isLoading || error) ? (
+          <View style={styles.empty}>
+            {error ? (
+              <>
+                <Text style={[type.body, styles.center]}>{error.message}</Text>
+                <Pressable accessibilityRole="button" onPress={() => void refetch()}>
+                  <Text style={styles.retry}>Try again</Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={[type.body, styles.center]}>Loading your messages…</Text>
+            )}
+          </View>
+        ) : messages.length === 0 ? (
           <View style={styles.flex}>
             <EmptyChat researcher={researcher} onPick={handleSend} />
           </View>
@@ -158,16 +184,30 @@ export default function ChatScreen() {
             ListHeaderComponent={
               typing ? <TypingBubble name={firstName(researcher.name)} /> : undefined
             }
+            onEndReached={hasOlder ? loadOlder : undefined}
+            onEndReachedThreshold={0.3}
             renderItem={({ item }) =>
               item.kind === 'day' ? (
                 <Text style={styles.day}>{item.label}</Text>
               ) : (
-                <MessageBubble message={item.message} lastInGroup={item.lastInGroup} />
+                <MessageBubble
+                  message={item.message}
+                  lastInGroup={item.lastInGroup}
+                  onRetry={send.retry}
+                  onDiscard={send.discard}
+                />
               )
             }
           />
         )}
-        <ChatComposer onSend={handleSend} value={text} onChangeText={setText} />
+        <ChatComposer
+          onSend={handleSend}
+          value={text}
+          onChangeText={(next) => {
+            setText(next);
+            if (next.trim()) sendTyping();
+          }}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -222,6 +262,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   emptyAvatarText: { fontFamily: fonts.heavy, fontSize: 30, color: colors.lavenderInk },
+  retry: { fontFamily: fonts.bold, fontSize: 15, color: colors.primary },
   openers: { alignSelf: 'stretch', gap: 8, marginTop: 8 },
   opener: {
     paddingHorizontal: 16,

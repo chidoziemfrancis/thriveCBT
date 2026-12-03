@@ -1,7 +1,9 @@
 import type { Message } from '@/features/chat/chatLogic';
 
+import { toMessage } from '@/features/chat/utils/messagePages';
+
 import type { CaseloadStudent } from './caseload';
-import type { ResearcherChatState } from './researcherChatStore';
+import type { Conversation } from './types/researcher.types';
 
 export type InboxFilter = 'all' | 'unread' | 'followUp';
 
@@ -12,28 +14,6 @@ export const QUICK_REPLIES = [
   'Would a call this week help?',
   'Thank you for telling me.',
 ];
-
-/** The whole conversation with a student: their messages plus what the researcher has sent. */
-export function threadFor(student: CaseloadStudent, chat: ResearcherChatState): Message[] {
-  return [...student.messages, ...(chat.sent[student.id] ?? [])].sort((a, b) =>
-    a.sentAt.localeCompare(b.sentAt)
-  );
-}
-
-// Replying counts as reading: anything the student wrote before the researcher's latest message
-// has been seen. Opening the chat moves that point forward too.
-function seenUntil(thread: Message[], readAt?: string): number {
-  const lastReply = [...thread].reverse().find((m) => m.from === 'researcher');
-  return Math.max(
-    lastReply ? new Date(lastReply.sentAt).getTime() : 0,
-    readAt ? new Date(readAt).getTime() : 0
-  );
-}
-
-export function unreadIn(thread: Message[], readAt?: string): number {
-  const since = seenUntil(thread, readAt);
-  return thread.filter((m) => m.from === 'student' && new Date(m.sentAt).getTime() > since).length;
-}
 
 /** A message with risk words that the researcher hasn't replied to yet. */
 export function unansweredRisk(thread: Message[]): boolean {
@@ -52,27 +32,27 @@ export type InboxRow = {
   followUp: boolean;
 };
 
-/**
- * One row per student with a conversation. Unanswered risk comes first, then chats flagged for
- * follow-up, then unread ones, then the most recent.
- */
+/** Risk first, then follow-up, then unread, then newest; only students who have talked. */
 export function inboxRows(
   students: CaseloadStudent[],
-  chat: ResearcherChatState,
+  conversations: Conversation[],
   filter: InboxFilter = 'all'
 ): InboxRow[] {
-  return students
-    .map((student) => {
-      const thread = threadFor(student, chat);
-      return {
-        student,
-        last: thread[thread.length - 1],
-        unread: unreadIn(thread, chat.readAt[student.id]),
-        risk: unansweredRisk(thread),
-        followUp: chat.followUp.includes(student.id),
-      };
+  const byId = new Map(students.map((s) => [s.id, s]));
+  return conversations
+    .flatMap((c): InboxRow[] => {
+      const student = byId.get(c.studentId);
+      if (!student || !c.lastMessage) return [];
+      return [
+        {
+          student,
+          last: toMessage(c.lastMessage),
+          unread: c.unread,
+          risk: c.flagged,
+          followUp: c.followUp,
+        },
+      ];
     })
-    .filter((row) => row.last)
     .filter((row) => filter !== 'unread' || row.unread > 0)
     .filter((row) => filter !== 'followUp' || row.followUp)
     .sort(

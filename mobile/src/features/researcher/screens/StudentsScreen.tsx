@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 import PageLoader from '@/components/ui/PageLoader';
 import Screen from '@/components/ui/Screen';
 import MoodFace from '@/features/mood/components/MoodFace';
+import type { StudentAlert } from '@/features/researcher/alerts';
 import type { CaseloadStudent } from '@/features/researcher/caseload';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
 import {
@@ -22,13 +23,13 @@ import { colors, fonts, radius, type } from '@/theme';
 function Mark({
   student,
   now,
-  handled,
+  alerts,
 }: {
   student: CaseloadStudent;
   now: Date;
-  handled: string[];
+  alerts: StudentAlert[];
 }) {
-  const mark = rowMark(student, now, handled);
+  const mark = rowMark(student, now, alerts);
   if (mark.kind === 'urgent') {
     return (
       <View style={styles.urgent}>
@@ -43,21 +44,21 @@ function Mark({
 }
 
 export default function StudentsScreen() {
-  const { researcher, students, now, handled, isLoading, error, refetch } = useResearcher();
+  const { researcher, students, now, alerts, isLoading, error, refetch } = useResearcher();
   const [filter, setFilter] = useState<StudentFilter>('all');
   const [query, setQuery] = useState('');
 
   const counts = {
     all: students.length,
-    needs: filterStudents(students, 'needs', '', now, handled).length,
-    quiet: filterStudents(students, 'quiet', '', now, handled).length,
+    needs: filterStudents(students, 'needs', '', now, alerts).length,
+    quiet: filterStudents(students, 'quiet', '', now, alerts).length,
   };
   const chips: { key: StudentFilter; label: string }[] = [
     { key: 'all', label: 'All' },
     { key: 'needs', label: `Needs you ${counts.needs}` },
     { key: 'quiet', label: `Quiet ${counts.quiet}` },
   ];
-  const shown = filterStudents(students, filter, query, now, handled);
+  const shown = filterStudents(students, filter, query, now, alerts);
 
   if (students.length === 0 && (isLoading || error)) {
     return (
@@ -170,7 +171,7 @@ export default function StudentsScreen() {
                     Week {student.week} · {activeLabel(student.lastActiveAt, now)}
                   </Text>
                 </View>
-                <Mark student={student} now={now} handled={handled} />
+                <Mark student={student} now={now} alerts={alerts} />
                 <ChevronRightIcon size={16} color={colors.inkFaint} />
               </View>
             </Pressable>

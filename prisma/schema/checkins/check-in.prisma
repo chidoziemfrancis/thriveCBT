@@ -1,0 +1,62 @@
+/// A video check-in a researcher booked with one of their students. A weekly booking makes one row
+/// per week sharing a seriesId. Cancelling keeps the row with cancelledAt, so the study keeps a
+/// record. The note is shown to the student with the booking, so it isn't encrypted.
+model CheckIn {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  researcherId       String    @map("researcher_id") @db.Uuid
+  studentId          String    @map("student_id") @db.Uuid
+  startsAt           DateTime  @map("starts_at")
+  durationMin        Int       @map("duration_min")
+  note               String?
+  seriesId           String?   @map("series_id") @db.Uuid
+  cancelledAt        DateTime? @map("cancelled_at")
+  studentJoinedAt    DateTime? @map("student_joined_at")
+  researcherJoinedAt DateTime? @map("researcher_joined_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  researcher User          @relation("CheckInsBooked", fields: [researcherId], references: [id], onDelete: Cascade)
+  student    User          @relation("CheckInsAttended", fields: [studentId], references: [id], onDelete: Cascade)
+  callNote   CallNote?
+  feedback   CallFeedback?
+
+  @@index([researcherId, startsAt])
+  @@index([studentId, startsAt])
+  @@map("check_ins")
+}
+
+/// What the researcher wrote after a call. The note text is encrypted with the field key.
+model CallNote {
+  checkInId String       @id @map("check_in_id") @db.Uuid
+  attended  Boolean
+  minutes   Int
+  outcome   CallOutcome?
+  note      String?
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  checkIn CheckIn @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+
+  @@map("call_notes")
+}
+
+/// How the call felt to the student, sent once afterwards. The note is encrypted. Calls themselves
+/// are never recorded.
+model CallFeedback {
+  checkInId   String   @id @map("check_in_id") @db.Uuid
+  rating      Int?
+  note        String?
+  callSeconds Int      @map("call_seconds")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  checkIn CheckIn @relation(fields: [checkInId], references: [id], onDelete: Cascade)
+
+  @@map("call_feedback")
+}
+
+enum CallOutcome {
+  GOOD
+  CONCERNS
+
+  @@map("call_outcome")
+}

@@ -43,6 +43,7 @@ export class WithdrawalRepository {
         select: {
           researcher: {
             select: {
+              id: true,
               email: true,
               researcherProfile: { select: { name: true } },
             },

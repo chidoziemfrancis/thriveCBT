@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -43,6 +43,7 @@ function PermissionAsk({ canAskAgain, onAllow }: { canAskAgain: boolean; onAllow
 }
 
 export default function CallLobbyScreen() {
+  const { checkInId = '' } = useLocalSearchParams<{ checkInId?: string }>();
   const [camera, requestCamera] = useCameraPermissions();
   const [microphone, requestMicrophone] = useMicrophonePermissions();
   const [micOn, setMicOn] = useState(true);
@@ -75,7 +76,7 @@ export default function CallLobbyScreen() {
           onPress={() =>
             router.replace({
               pathname: '/call/live',
-              params: { mic: micOn ? '1' : '0', cam: camOn ? '1' : '0' },
+              params: { checkInId, mic: micOn ? '1' : '0', cam: camOn ? '1' : '0' },
             })
           }
         >
@@ -88,10 +89,7 @@ export default function CallLobbyScreen() {
       <View style={styles.body}>
         <View style={styles.copy}>
           <Text style={type.title}>Ready to join?</Text>
-          <View style={styles.status}>
-            <View style={styles.dot} />
-            <Text style={styles.statusText}>{name} is ready for you</Text>
-          </View>
+          <Text style={styles.statusText}>Your check-in with {name}</Text>
         </View>
 
         <View style={styles.preview}>
@@ -141,8 +139,6 @@ const styles = StyleSheet.create({
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   body: { marginTop: 20, gap: 18 },
   copy: { gap: 8 },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#34C27A' },
   statusText: { fontFamily: fonts.bold, fontSize: 15, color: colors.inkMuted },
   preview: {
     aspectRatio: 3 / 4,

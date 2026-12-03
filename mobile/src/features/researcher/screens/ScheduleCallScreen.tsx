@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button';
 import Screen from '@/components/ui/Screen';
 import StudentAvatar from '@/features/researcher/components/StudentAvatar';
 import { CALL_MINUTES, bookableDays, dayLabel, slotsForDay } from '@/features/researcher/schedule';
-import { addBooking, cancelCall } from '@/features/researcher/scheduleStore';
+import { useBookCheckIn, useMoveCheckIn } from '@/features/researcher/hooks/useCheckIns';
 import { useResearcher } from '@/features/researcher/useResearcher';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
@@ -34,26 +34,41 @@ export default function ScheduleCallScreen() {
   const [slot, setSlot] = useState<Date | null>(null);
   const [weekly, setWeekly] = useState(!moving);
   const [note, setNote] = useState(moving?.note ?? '');
+  const book = useBookCheckIn();
+  const move = useMoveCheckIn();
+  const saving = book.isPending || move.isPending;
+  const failed = book.error ?? move.error;
 
   const student = students.find((s) => s.id === studentId);
   const slots = day ? slotsForDay(day, calls, now, moving?.id, settings.hours) : [];
   const first = student?.name.split(' ')[0];
 
-  function confirm() {
-    if (!student || !slot) return;
-    const booking = addBooking({
-      studentId: student.id,
-      startsAt: slot.toISOString(),
-      durationMin: CALL_MINUTES,
-      weekly,
-      note: note.trim() || undefined,
-    });
-    if (moving) cancelCall(moving.id);
+  function booked(callId: string) {
     haptics.success();
-    router.replace({
-      pathname: '/researcher/call/[callId]',
-      params: { callId: `${booking.id}@${booking.startsAt}`, booked: '1' },
-    });
+    router.replace({ pathname: '/researcher/call/[callId]', params: { callId, booked: '1' } });
+  }
+
+  function confirm() {
+    if (!student || !slot || saving) return;
+    const startsAt = slot.toISOString();
+    const text = note.trim();
+    if (moving) {
+      move.mutate(
+        { id: moving.id, body: { startsAt, note: text || null } },
+        { onSuccess: (call) => booked(call.id) }
+      );
+      return;
+    }
+    book.mutate(
+      {
+        studentId: student.id,
+        startsAt,
+        durationMin: CALL_MINUTES,
+        weekly,
+        ...(text ? { note: text } : {}),
+      },
+      { onSuccess: (calls) => calls[0] && booked(calls[0].id) }
+    );
   }
 
   return (
@@ -66,7 +81,8 @@ export default function ScheduleCallScreen() {
               {weekly ? ' · every week' : ''} · {first} will get a notification.
             </Text>
           )}
-          <Button disabled={!student || !slot} onPress={confirm}>
+          {failed && <Text style={styles.error}>{failed.message}</Text>}
+          <Button disabled={!student || !slot} loading={saving} onPress={confirm}>
             {moving ? 'Move call' : 'Schedule call'}
           </Button>
         </View>
@@ -171,6 +187,8 @@ export default function ScheduleCallScreen() {
                 onPress={() => {
                   haptics.tick();
                   setSlot(s.start);
+                  book.reset();
+                  move.reset();
                 }}
                 style={[styles.slot, on && styles.slotOn, s.taken && styles.slotTaken]}
               >
@@ -209,7 +227,7 @@ export default function ScheduleCallScreen() {
         onChangeText={setNote}
         placeholder="e.g. Let's talk about this week's session"
         placeholderTextColor={colors.inkFaint}
-        maxLength={200}
+        maxLength={300}
         style={styles.note}
       />
     </Screen>
@@ -288,6 +306,13 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   footer: { gap: 8 },
+  error: {
+    fontFamily: fonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.danger,
+    textAlign: 'center',
+  },
   summary: {
     fontFamily: fonts.medium,
     fontSize: 13,

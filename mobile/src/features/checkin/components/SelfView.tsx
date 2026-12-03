@@ -19,10 +19,13 @@ export default function SelfView({
   cameraOn,
   facing,
   initials,
+  video,
 }: {
   cameraOn: boolean;
   facing: CameraType;
   initials: string;
+  /** The call's own camera track; without it the phone's camera preview is shown. */
+  video?: React.ReactNode;
 }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -67,7 +70,9 @@ export default function SelfView({
         style={[styles.window, position]}
         accessibilityLabel={cameraOn ? 'Your camera' : 'Your camera is off'}
       >
-        {cameraOn ? (
+        {cameraOn && video ? (
+          video
+        ) : cameraOn ? (
           <CameraView style={StyleSheet.absoluteFill} facing={facing} mirror={facing === 'front'} />
         ) : (
           <View style={styles.off}>

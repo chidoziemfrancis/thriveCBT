@@ -20,6 +20,7 @@ export class ResearcherSettingsRepository {
       hours: Prisma.InputJsonValue;
       notifyMessages: boolean;
       notifyCalls: boolean;
+      timeZone: string;
     },
   ): Promise<ResearcherSettings> {
     return this.prisma.researcherSettings.upsert({

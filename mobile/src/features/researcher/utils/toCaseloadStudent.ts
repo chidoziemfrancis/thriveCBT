@@ -1,5 +1,6 @@
-import type { CaseloadStudent, Phq9Taken } from '../caseload';
+import type { CaseloadStudent, PastCall, Phq9Taken } from '../caseload';
 import type {
+  ServerPastCall,
   StudentEpqr,
   StudentMoods,
   StudentPhq9,
@@ -13,6 +14,7 @@ export type StudentData = {
   epqr: StudentEpqr | null;
   moods: StudentMoods['items'];
   sessions: StudentSessions['items'];
+  calls: ServerPastCall[];
 };
 
 function taken(result: StudentPhq9['baseline']): Phq9Taken | undefined {
@@ -25,16 +27,41 @@ function taken(result: StudentPhq9['baseline']): Phq9Taken | undefined {
   };
 }
 
-/**
- * One real student in the shape the researcher screens already use. Calls, messages and the
- * emergency contact come from the server in later parts (B5.3, B5.5, B6); until then they're empty.
- */
+/** A call as the call log shows it; the server leaves out what wasn't written or shared. */
+export function toPastCall(call: ServerPastCall): PastCall {
+  const note = call.researcherNote;
+  return {
+    id: call.id,
+    startsAt: call.startsAt,
+    durationMin: call.durationMin,
+    attended: call.attended,
+    ...(call.attended && call.minutes !== null ? { minutes: call.minutes } : {}),
+    ...(call.feedback
+      ? {
+          feedback: {
+            rating: call.feedback.rating,
+            ...(call.feedback.note ? { note: call.feedback.note } : {}),
+          },
+        }
+      : {}),
+    ...(note && (note.outcome || note.text)
+      ? {
+          researcherNote: {
+            ...(note.outcome ? { outcome: note.outcome } : {}),
+            ...(note.text ? { text: note.text } : {}),
+          },
+        }
+      : {}),
+  };
+}
+
 export function toCaseloadStudent({
   summary,
   phq9,
   epqr,
   moods,
   sessions,
+  calls,
 }: StudentData): CaseloadStudent {
   return {
     id: summary.id,
@@ -63,7 +90,6 @@ export function toCaseloadStudent({
         },
       ])
     ),
-    pastCalls: [],
-    messages: [],
+    pastCalls: calls.map(toPastCall),
   };
 }

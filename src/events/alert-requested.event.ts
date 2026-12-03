@@ -15,3 +15,19 @@ export class AlertRequestedEvent {
     readonly detail?: string,
   ) {}
 }
+
+export const ALERT_RAISED = 'alert.raised';
+
+export class AlertRaisedEvent {
+  constructor(
+    readonly researcherId: string,
+    readonly urgent: boolean,
+  ) {}
+}
+
+export const ALERT_ESCALATED = 'alert.escalated';
+
+/** An urgent alert sat unopened too long; the study lead has been told. */
+export class AlertEscalatedEvent {
+  constructor(readonly researcherId: string) {}
+}

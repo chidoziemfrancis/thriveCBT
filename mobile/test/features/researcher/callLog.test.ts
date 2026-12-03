@@ -1,64 +1,91 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { callRecord, withLoggedCalls } from '@/features/researcher/callLog';
-import type { Call, PastCall } from '@/features/researcher/caseload';
+import { callNote } from '@/features/researcher/callLog';
+import { callCounts } from '@/features/researcher/caseload';
+import { toPastCall } from '@/features/researcher/utils/toCaseloadStudent';
 
-const call: Call = {
-  id: 'c1',
-  studentId: 's-tolu',
-  startsAt: '2026-11-05T10:00:00.000Z',
-  durationMin: 30,
-};
-
-describe('callRecord', () => {
+describe('callNote', () => {
   it('rounds the call to whole minutes, at least one', () => {
-    expect(callRecord(call, { attended: true, seconds: 24 * 60 + 40 }).minutes).toBe(25);
-    expect(callRecord(call, { attended: true, seconds: 5 }).minutes).toBe(1);
+    expect(callNote({ attended: true, seconds: 24 * 60 + 40 }).minutes).toBe(25);
+    expect(callNote({ attended: true, seconds: 5 }).minutes).toBe(1);
+  });
+
+  it('never sends more than the server allows', () => {
+    expect(callNote({ attended: true, seconds: 5 * 60 * 60 }).minutes).toBe(180);
   });
 
   it('keeps no length or outcome for a call that didn’t happen', () => {
-    const record = callRecord(call, { attended: false, seconds: 90, outcome: 'good' });
-    expect(record).toMatchObject({ attended: false, minutes: 0, outcome: undefined });
+    expect(callNote({ attended: false, seconds: 90, outcome: 'good' })).toEqual({
+      attended: false,
+      minutes: 0,
+    });
   });
 
   it('drops a blank note and trims a real one', () => {
-    expect(callRecord(call, { attended: true, seconds: 60, note: '   ' }).note).toBeUndefined();
-    expect(callRecord(call, { attended: true, seconds: 60, note: ' Exam stress ' }).note).toBe(
+    expect(callNote({ attended: true, seconds: 60, note: '   ' })).not.toHaveProperty('note');
+    expect(callNote({ attended: true, seconds: 60, note: ' Exam stress ' }).note).toBe(
       'Exam stress'
     );
   });
 });
 
-describe('withLoggedCalls', () => {
-  const older: PastCall = { startsAt: '2026-10-29T10:00:00.000Z', attended: true, minutes: 20 };
+describe('toPastCall', () => {
+  const base = {
+    id: 'c1',
+    startsAt: '2026-11-05T10:00:00.000Z',
+    durationMin: 30,
+    attended: null,
+    minutes: null,
+    feedback: null,
+    researcherNote: null,
+  };
 
-  it('adds the logged call to the log, newest first, with the researcher’s note', () => {
-    const record = callRecord(call, {
-      attended: true,
-      seconds: 1200,
-      outcome: 'concerns',
-      note: 'Sleep is worse',
+  it('shows a call not written up yet as neither attended nor missed', () => {
+    expect(toPastCall(base)).toEqual({
+      id: 'c1',
+      startsAt: base.startsAt,
+      durationMin: 30,
+      attended: null,
     });
-    const log = withLoggedCalls([older], [record]);
-    expect(log.map((c) => c.startsAt)).toEqual([call.startsAt, older.startsAt]);
-    expect(log[0]).toMatchObject({
+  });
+
+  it('keeps the length, the student’s feedback and the researcher’s note', () => {
+    const call = toPastCall({
+      ...base,
       attended: true,
-      minutes: 20,
+      minutes: 22,
+      feedback: { rating: 3, note: 'Helpful' },
+      researcherNote: { outcome: 'concerns', text: 'Sleep is worse' },
+    });
+    expect(call).toMatchObject({
+      attended: true,
+      minutes: 22,
+      feedback: { rating: 3, note: 'Helpful' },
       researcherNote: { outcome: 'concerns', text: 'Sleep is worse' },
     });
   });
 
-  it('shows a skipped note as a plain call and a missed one as missed', () => {
-    const skipped = withLoggedCalls([], [callRecord(call, { attended: true, seconds: 600 })]);
-    expect(skipped[0].researcherNote).toBeUndefined();
-    const missed = withLoggedCalls([], [callRecord(call, { attended: false, seconds: 0 })]);
-    expect(missed[0]).toMatchObject({ attended: false, minutes: undefined });
+  it('leaves out empty parts', () => {
+    const call = toPastCall({
+      ...base,
+      attended: false,
+      minutes: 0,
+      feedback: { rating: null, note: null },
+      researcherNote: { outcome: null, text: null },
+    });
+    expect(call).not.toHaveProperty('minutes');
+    expect(call).not.toHaveProperty('researcherNote');
+    expect(call.feedback).toEqual({ rating: null });
   });
+});
 
-  it('replaces an existing entry for the same call instead of listing it twice', () => {
-    const same: PastCall = { startsAt: call.startsAt, attended: false };
-    const log = withLoggedCalls([same], [callRecord(call, { attended: true, seconds: 600 })]);
-    expect(log).toHaveLength(1);
-    expect(log[0].attended).toBe(true);
+describe('callCounts', () => {
+  it('counts only written-up missed calls as missed', () => {
+    const counts = callCounts([
+      { startsAt: 'a', attended: true, minutes: 20 },
+      { startsAt: 'b', attended: false },
+      { startsAt: 'c', attended: null },
+    ]);
+    expect(counts).toEqual({ total: 3, attended: 2, missed: 1 });
   });
 });

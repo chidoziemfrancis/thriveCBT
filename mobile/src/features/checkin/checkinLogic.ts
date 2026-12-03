@@ -1,17 +1,10 @@
+/** A call the student's researcher booked. */
 export type CheckIn = {
   id: string;
-  researcherId: string;
   startsAt: string;
   durationMin: number;
-};
-
-export type CheckInFeedback = {
-  checkInId: string;
-  /** Null when the student skipped the question. */
-  rating: number | null;
-  note?: string;
-  callSeconds: number;
-  at: string;
+  /** What the researcher wants to talk about, if they said. */
+  note?: string | null;
 };
 
 /** Students can enter the lobby this many minutes early, like arriving a little before a class. */
@@ -29,16 +22,13 @@ export function checkInPhase(checkIn: CheckIn, now = new Date()): CheckInPhase {
   return 'ended';
 }
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** A missed weekly check-in moves on to the same time in the next week that hasn't ended. */
-export function rollForward(checkIn: CheckIn, now = new Date()): CheckIn {
-  if (checkInPhase(checkIn, now) !== 'ended') return checkIn;
-  const start = new Date(checkIn.startsAt).getTime();
-  const end = start + checkIn.durationMin * 60_000;
-  const weeks = Math.ceil((now.getTime() - end) / WEEK_MS);
-  const nextStart = new Date(start + weeks * WEEK_MS);
-  return { ...checkIn, id: `checkin-${nextStart.getTime()}`, startsAt: nextStart.toISOString() };
+/** The soonest call that hasn't ended. */
+export function nextCheckIn(checkIns: CheckIn[], now = new Date()): CheckIn | null {
+  return (
+    [...checkIns]
+      .sort((x, y) => x.startsAt.localeCompare(y.startsAt))
+      .find((c) => checkInPhase(c, now) !== 'ended') ?? null
+  );
 }
 
 export function countdownLabel(startsAt: string, now = new Date()): string {

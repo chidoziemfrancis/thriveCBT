@@ -2,9 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { firstName, getMyResearcher, getAssignment } from '@/features/assignment';
-import { useChat } from '@/features/chat/chatStore';
+import { useChat } from '@/features/chat/hooks/useChat';
 import { checkInPhase } from '@/features/checkin/checkinLogic';
-import { getNextCheckIn } from '@/features/checkin/checkinStore';
+import { useNextCheckIn } from '@/features/checkin/hooks/useMyCheckIns';
 import { getConsent } from '@/features/consent/consentStore';
 import { currentStudyWeek } from '@/features/home/currentWeek';
 import { todaysMood } from '@/features/mood/store/moodStore';
@@ -44,11 +44,11 @@ export function useNotifications() {
   // Time-based items (mood, check-in) are refreshed whenever the screen comes into view.
   const [now, setNow] = useState(() => new Date());
   useFocusEffect(useCallback(() => setNow(new Date()), []));
+  const checkIn = useNextCheckIn(Boolean(getMyResearcher()), now);
 
   const { items, researcher } = useMemo(() => {
     const assignment = getAssignment();
     const researcher = getMyResearcher();
-    const checkIn = getNextCheckIn(researcher?.id, now);
     const joinedAt = getConsent()?.agreedAt ?? assignment?.assignedAt;
     const week = currentStudyWeek(now);
     const session = SESSIONS[week - 1];
@@ -74,7 +74,7 @@ export function useNotifications() {
       joinedAt,
     });
     return { items, researcher };
-  }, [chat, progress, now]);
+  }, [chat.messages, chat.unread, progress, now, checkIn]);
 
   return {
     items,

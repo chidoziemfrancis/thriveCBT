@@ -1,7 +1,7 @@
 import { moodOnDay } from '@/features/mood/utils/moodLog';
 
 import type { Call, CaseloadStudent } from './caseload';
-import { openAlerts } from './alerts';
+import { openAlerts, type StudentAlert } from './alerts';
 import { callState, needsYou } from './todayLogic';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,9 +25,9 @@ export function filterStudents(
   filter: StudentFilter,
   query: string,
   now = new Date(),
-  handled: string[] = []
+  alerts: StudentAlert[] = []
 ): CaseloadStudent[] {
-  const flagged = new Set(needsYou(students, now, handled).map((n) => n.student.id));
+  const flagged = new Set(needsYou(alerts).map((n) => n.student.id));
   const search = query.trim().toLowerCase();
   return students
     .filter((s) => filter !== 'needs' || flagged.has(s.id))
@@ -49,9 +49,11 @@ export type RowMark =
 export function rowMark(
   student: CaseloadStudent,
   now = new Date(),
-  handled: string[] = []
+  alerts: StudentAlert[] = []
 ): RowMark {
-  if (openAlerts([student], handled, now).some((a) => a.urgent)) return { kind: 'urgent' };
+  if (openAlerts(alerts).some((a) => a.student.id === student.id && a.urgent)) {
+    return { kind: 'urgent' };
+  }
   const days = quietDays(student, now);
   if (days >= QUIET_DAYS) return { kind: 'quiet', days };
   for (let back = 0; back < RECENT_MOOD_DAYS; back++) {
