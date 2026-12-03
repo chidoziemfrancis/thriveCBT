@@ -39,7 +39,7 @@ export function keepOutboxFor(ownerId: string) {
 }
 
 export function useOutbox(ownerId: string | null, queryKey: readonly unknown[]): OutboxMessage[] {
-  const all = store.use();
+  const all = store.useValue();
   const key = JSON.stringify(queryKey);
   return useMemo(
     () => all.filter((m) => m.ownerId === ownerId && JSON.stringify(m.queryKey) === key),
