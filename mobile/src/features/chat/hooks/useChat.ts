@@ -7,13 +7,12 @@ import { chatKeys, chatService } from '../api/chat.service';
 import { useReadInThread, useSendInThread, useThread } from './useThread';
 
 export function useChat({ live = false }: { live?: boolean } = {}) {
-  const hasResearcher = Boolean(getMyResearcher());
   const queryKey = chatKeys.mine();
   const send = useSendInThread({ queryKey, path: chatService.messagesPath });
   const thread = useThread({
     queryKey,
     fetchPage: chatService.list,
-    enabled: hasResearcher,
+    enabled: () => Boolean(getMyResearcher()),
     live,
     from: 'student',
   });

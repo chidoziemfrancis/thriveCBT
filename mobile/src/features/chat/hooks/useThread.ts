@@ -26,7 +26,8 @@ export function useThread({
 }: {
   queryKey: Key;
   fetchPage: (before?: string) => Promise<MessagePage>;
-  enabled?: boolean;
+  /** A function is checked each time, for things that can change outside React. */
+  enabled?: boolean | (() => boolean);
   live?: boolean;
   /** Whose phone this is; their unsent messages show at the bottom. */
   from: Sender;
