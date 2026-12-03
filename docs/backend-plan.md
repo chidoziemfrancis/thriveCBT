@@ -247,7 +247,7 @@ Done when the team signs it off.
 ### B6 Live features
 
 - Modules: `chat` (WebSocket gateway; risk words flagged on the server), `notifications`, `integrations/push/` (Expo), `src/jobs/` (daily reminders, inactivity alerts, token cleanup).
-- Models: Message, PushToken, NotificationPreference.
+- Models: Message, PushToken, PushSent (notification settings stay on StudentProfile and ResearcherSettings).
 
 ### B7 Launch
 

@@ -325,13 +325,13 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 - [x] No server change: phone-made ids already make a resend return the saved message, never a copy
 - [x] App: messages wait on the phone (kept if the app closes) with a clock until the server has them, go out oldest first when the connection comes back, and show "Not sent" with try again or delete when the server refuses one
 
-### Still to do in B6
+### B6.4 Push notifications · `feat/push-api`
 
-- [ ] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's reminder settings (urgent alerts always send)
-- [ ] Models: PushToken, NotificationPreference
-- [ ] `notifications` module and `integrations/push/` (Expo)
-- [ ] `src/jobs/`: daily reminders, inactivity alerts, token cleanup
-- [ ] App: push sign-up, reminders switched over
+- [x] Push for every row marked B6 in the contract's "Emails and notifications" table, respecting each person's settings (urgent alerts always send); no message push while the app is open
+- [x] Models: PushToken, PushSent (settings already live on the profiles, so no NotificationPreference); a student's time zone on their profile
+- [x] `notifications` module and `integrations/push/` (Expo; `PUSH_TRANSPORT=log` prints instead)
+- [x] `src/jobs/`: reminders every 5 minutes (mood, new session, check-in in 1 hour and when Join opens, final PHQ-9), inactivity alerts each morning, old tokens cleared nightly
+- [ ] App: push sign-up, the urgent Android channel, opening the right screen from a push, reminders switched over
 
 ## B7 Launch · `feat/launch`
 

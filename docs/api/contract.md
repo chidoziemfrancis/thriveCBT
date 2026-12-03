@@ -20,22 +20,24 @@ Common error codes, possible on any endpoint: `VALIDATION_FAILED` (400), `UNAUTH
 
 ## 2. Shared: login and accounts
 
-| Method | Path                              | Who                         | Body                        | Returns                                                  | Phase |
-| ------ | --------------------------------- | --------------------------- | --------------------------- | -------------------------------------------------------- | ----- |
-| POST   | `/v1/auth/check-email`            | Anyone                      | `{ email }`                 | `{ exists }`: log in if true, create a password if false | B2    |
-| POST   | `/v1/auth/register`               | Anyone (students only)      | `{ email, password }`       | `201 { user, accessToken, refreshToken }`                | B2.1  |
-| POST   | `/v1/auth/login`                  | Anyone                      | `{ email, password }`       | `{ user, accessToken, refreshToken }`                    | B2.1  |
-| POST   | `/v1/auth/refresh`                | Anyone with a refresh token | `{ refreshToken }`          | `{ accessToken, refreshToken }`                          | B2.1  |
-| POST   | `/v1/auth/logout`                 | Anyone with a refresh token | `{ refreshToken }`          | `204`                                                    | B2.1  |
-| GET    | `/v1/me`                          | Logged in                   |                             | `user`                                                   | B2.1  |
-| POST   | `/v1/auth/verify-email`           | Logged in                   | `{ code }`                  | `user`                                                   | B2.3  |
-| POST   | `/v1/auth/verify-email/resend`    | Logged in                   |                             | `204`                                                    | B2.3  |
-| POST   | `/v1/auth/password-reset/request` | Anyone                      | `{ email }`                 | `204`, even if the email is unknown                      | B2.3  |
-| POST   | `/v1/auth/password-reset/confirm` | Anyone                      | `{ email, code, password }` | `204`                                                    | B2.3  |
-| POST   | `/v1/auth/invites/accept`         | Invited researcher          | `{ token, password }`       | `{ user, accessToken, refreshToken }`                    | B2.4  |
-| POST   | `/v1/admin/researcher-invites`    | Study lead                  | `{ email, name }`           | `201 { id, email, name, expiresAt }`                     | B2.4  |
-| POST   | `/v1/me/push-tokens`              | Logged in                   | `{ token, platform }`       | `204`                                                    | B6    |
-| DELETE | `/v1/me/push-tokens/:token`       | Logged in                   |                             | `204`                                                    | B6    |
+| Method | Path                              | Who                         | Body                             | Returns                                                  | Phase |
+| ------ | --------------------------------- | --------------------------- | -------------------------------- | -------------------------------------------------------- | ----- |
+| POST   | `/v1/auth/check-email`            | Anyone                      | `{ email }`                      | `{ exists }`: log in if true, create a password if false | B2    |
+| POST   | `/v1/auth/register`               | Anyone (students only)      | `{ email, password }`            | `201 { user, accessToken, refreshToken }`                | B2.1  |
+| POST   | `/v1/auth/login`                  | Anyone                      | `{ email, password }`            | `{ user, accessToken, refreshToken }`                    | B2.1  |
+| POST   | `/v1/auth/refresh`                | Anyone with a refresh token | `{ refreshToken }`               | `{ accessToken, refreshToken }`                          | B2.1  |
+| POST   | `/v1/auth/logout`                 | Anyone with a refresh token | `{ refreshToken }`               | `204`                                                    | B2.1  |
+| GET    | `/v1/me`                          | Logged in                   |                                  | `user`                                                   | B2.1  |
+| POST   | `/v1/auth/verify-email`           | Logged in                   | `{ code }`                       | `user`                                                   | B2.3  |
+| POST   | `/v1/auth/verify-email/resend`    | Logged in                   |                                  | `204`                                                    | B2.3  |
+| POST   | `/v1/auth/password-reset/request` | Anyone                      | `{ email }`                      | `204`, even if the email is unknown                      | B2.3  |
+| POST   | `/v1/auth/password-reset/confirm` | Anyone                      | `{ email, code, password }`      | `204`                                                    | B2.3  |
+| POST   | `/v1/auth/invites/accept`         | Invited researcher          | `{ token, password }`            | `{ user, accessToken, refreshToken }`                    | B2.4  |
+| POST   | `/v1/admin/researcher-invites`    | Study lead                  | `{ email, name }`                | `201 { id, email, name, expiresAt }`                     | B2.4  |
+| PUT    | `/v1/me/push-tokens`              | Student or researcher       | `{ token, platform, timeZone? }` | `204`                                                    | B6.4  |
+| DELETE | `/v1/me/push-tokens/:token`       | Student or researcher       |                                  | `204`                                                    | B6.4  |
+
+Push tokens: the app sends its Expo token each time it opens (`platform` is `ios` or `android`) and removes it before signing out. A student's `timeZone` (e.g. `Africa/Lagos`) sets when their reminders arrive. A token registered by someone else on the same phone moves to the new account; tokens unseen for 90 days are cleared.
 
 `user` is `{ id, email, role: "student" | "researcher" | "lead", status: "active" | "suspended" | "withdrawn", createdAt }`. plus `emailVerified` (true once the email code is confirmed).
 
@@ -251,7 +253,7 @@ All read-only. The researcher never edits a student's own data.
 - `kind`: `question9`, `epqrWish`, `riskWords`, `phq9Rise`, `severe`, `inactive`.
 - Raised by the server: PHQ-9 question 9 above zero and EPQ-R question 76 Yes (on submit), risk words (on send), a final PHQ-9 at least 5 above the start, a score of 20 or more, and no activity for 5 days (daily job).
 - `type`: `acknowledged`, `note`, `contactViewed`, `escalated`, `handled`. `status` is `new` with no events, `handled` once handled, otherwise `acknowledged`.
-- Urgent alerts also send a push notification (B6).
+- Every new alert sends the researcher a push (built in B6.4); urgent ones always send.
 
 - Built in B5.4. Only the researcher's own alerts; anyone else's answers `ALERT_NOT_FOUND`. Event text is encrypted on the server. A handled alert is closed: any further event answers `ALERT_ALREADY_HANDLED`. `escalated` emails every study lead (no names, answers or notes); a failed email never undoes the escalation.
 - The inactivity check raises one gentle alert per quiet spell (5 days with no app open or saved change, counted from matching if never active); it runs daily once the jobs arrive in B6.
@@ -274,7 +276,7 @@ Errors: `ALERT_NOT_FOUND` (404), `ALERT_ALREADY_HANDLED` (409).
 - A booking must be in the future, inside the researcher's hours in their time zone, and must not overlap another call of the researcher's or the student's. Only the researcher's own students can be booked.
 - `PATCH` moves one booking; the rest of a weekly series stays. `DELETE` cancels one that hasn't started and keeps the row as a record.
 - The call note can be written once the call has started and is encrypted; writing it again replaces it.
-- Booking, moving or cancelling notifies the student (push, B6). `join` arrives with video calls in B7.
+- Booking, moving or cancelling notifies the student (push, built in B6.4). `join` arrives with video calls in B7.
 
 Errors: `CHECKIN_OUTSIDE_HOURS` (409), `CHECKIN_OVERLAP` (409), `CHECKIN_IN_PAST` (400), `CHECKIN_NOT_FOUND` (404), `CHECKIN_NOT_OPEN` (409, a note before the call starts).
 
@@ -294,30 +296,30 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 
 ## 4b. Emails and notifications
 
-**Email** is sent through Unosend. **Push** arrives in B6. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
+**Email** is sent through Unosend. **Push** is sent through Expo (built in B6.4); timed reminders go once each, at the student's own time, and a new message isn't pushed while the app is open. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
 
 | Who        | When                                                               | Email                                   | Push | Status                                   |
 | ---------- | ------------------------------------------------------------------ | --------------------------------------- | ---- | ---------------------------------------- |
 | Student    | Signs up, or asks for a new code                                   | Verification code                       |      | Built (B2.3)                             |
 | Student    | Forgot password                                                    | Reset code                              |      | Built (B2.3)                             |
 | Student    | Password changed                                                   | "Your password was changed"             |      | Built (B3.3)                             |
-| Student    | Matched with a researcher                                          |                                         | Yes  | B6                                       |
-| Student    | New weekly session opens (`notifySessions`)                        |                                         | Yes  | B6                                       |
-| Student    | Daily mood check at the chosen time (`notifyMood`)                 |                                         | Yes  | B6                                       |
-| Student    | Check-in booked, moved or cancelled (`notifyCheckIns`)             |                                         | Yes  | B6                                       |
-| Student    | Check-in in 1 hour, and when Join opens                            |                                         | Yes  | B6                                       |
-| Student    | New message from the researcher (`notifyMessages`), never the text |                                         | Yes  | B6                                       |
-| Student    | Final PHQ-9 due after Session 8                                    |                                         | Yes  | B6                                       |
+| Student    | Matched with a researcher                                          |                                         | Yes  | Built (B6.4)                             |
+| Student    | New weekly session opens (`notifySessions`)                        |                                         | Yes  | Built (B6.4)                             |
+| Student    | Daily mood check at the chosen time (`notifyMood`)                 |                                         | Yes  | Built (B6.4)                             |
+| Student    | Check-in booked, moved or cancelled (`notifyCheckIns`)             |                                         | Yes  | Built (B6.4)                             |
+| Student    | Check-in in 1 hour, and when Join opens                            |                                         | Yes  | Built (B6.4)                             |
+| Student    | New message from the researcher (`notifyMessages`), never the text |                                         | Yes  | Built (B6.4)                             |
+| Student    | Final PHQ-9 due after Session 8                                    |                                         | Yes  | Built (B6.4)                             |
 | Student    | Question 9, EPQ-R 76 or risk words                                 |                                         |      | The app shows the support screen at once |
 | Researcher | Invited by the study lead                                          | Invite link                             |      | Built (B2.4)                             |
-| Researcher | A student joins with their code                                    | "Kemi accepted your invite"             | B6   | Email built (B3.1)                       |
-| Researcher | A student is matched at random                                     | Same email                              | B6   | Built (B3.3)                             |
-| Researcher | Urgent alert (question 9, EPQ-R 76, risk words, final PHQ-9 up 5+) | "An urgent alert needs your attention"  | B6   | Email built (B3.2, B3.3)                 |
-| Researcher | Alerts waiting from before the student was matched                 | Same urgent email                       | B6   | Built (B3.2)                             |
-| Researcher | Non-urgent alert (severe score, inactive 5 days)                   |                                         | B6   | In app only                              |
-| Researcher | New message from a student (`notify.messages`)                     |                                         | Yes  | B6                                       |
-| Researcher | Their check-in is about to start (`notify.calls`)                  |                                         | Yes  | B6                                       |
-| Researcher | A student withdraws                                                | Yes                                     | B6   | Email built (B3.4)                       |
+| Researcher | A student joins with their code                                    | "Kemi accepted your invite"             | Yes  | Built (B3.1, push B6.4)                  |
+| Researcher | A student is matched at random                                     | Same email                              | Yes  | Built (B3.3, push B6.4)                  |
+| Researcher | Urgent alert (question 9, EPQ-R 76, risk words, final PHQ-9 up 5+) | "An urgent alert needs your attention"  | Yes  | Built (B3.2, B3.3, B6.4)                 |
+| Researcher | Alerts waiting from before the student was matched                 | Same urgent email                       | Yes  | Built (B3.2, push B6.4)                  |
+| Researcher | Non-urgent alert (severe score, inactive 5 days)                   |                                         | Yes  | Built (B6.4)                             |
+| Researcher | New message from a student (`notify.messages`)                     |                                         | Yes  | Built (B6.4)                             |
+| Researcher | Their check-in is about to start (`notify.calls`)                  |                                         | Yes  | Built (B6.4)                             |
+| Researcher | A student withdraws                                                | Yes                                     | Yes  | Built (B3.4, push B6.4)                  |
 | Study lead | Urgent alert for a student with no researcher yet                  | Same urgent email                       |      | Built (B3.2)                             |
 | Study lead | Matching fails because every researcher is full                    | "A student is waiting for a researcher" |      | Built (B3.3)                             |
 
@@ -329,7 +331,7 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | ----- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | B0    | User               | email, passwordHash (B2.1), role, status, emailVerifiedAt (B2.3)                                                                                                           |
 | B0    | AuditLog           | actorId, action, targetType, targetId, metadata, requestId (append-only)                                                                                                   |
-| B2    | StudentProfile     | userId, name, dateOfBirth, isUndergraduate, avatarId, notifySessions, notifyMood, moodReminderTime, notifyMessages, notifyCheckIns, joinedAt                               |
+| B2    | StudentProfile     | userId, name, dateOfBirth, isUndergraduate, avatarId, notifySessions, notifyMood, moodReminderTime, notifyMessages, notifyCheckIns, timeZone (B6.4), joinedAt              |
 | B2    | ResearcherProfile  | userId, name, title, bio, capacity, accepting, inviteCode; photoUrl, hours and notify in B5                                                                                |
 | B2    | RefreshToken       | userId, tokenHash, familyId, expiresAt, revokedAt                                                                                                                          |
 | B2    | EmailCode          | userId, purpose (verify email or reset password), codeHash, expiresAt, attempts, usedAt                                                                                    |
@@ -359,7 +361,8 @@ One Prisma model per file under `prisma/schema/<module>/`. Every table has `id`,
 | B4    | EmergencyContact   | studentId, data (name, relationship and phone, encrypted), updatedAt, deletedAt, syncedAt                                                                                  |
 | B6.1  | Message            | id (made on the phone), studentId, researcherId, sender, text (encrypted), sentAt, readAt, flagged                                                                         |
 | B6.1  | ChatFollowUp       | researcherId, studentId (a row means "follow up")                                                                                                                          |
-| B6    | PushToken          | userId, token, platform                                                                                                                                                    |
+| B6.4  | PushToken          | token (the id), userId, platform, lastSeenAt                                                                                                                               |
+| B6.4  | PushSent           | userId and key (one row per timed reminder sent, so none goes twice), sentAt; cleared after 30 days                                                                        |
 
 ## 6. Who sees what
 
