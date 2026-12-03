@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Alert } from '../../../generated/prisma/client.js';
 import type { EmailService } from '../../../integrations/email/email.service.js';
 import type { AccountsService } from '../../users/accounts/services/accounts.service.js';
@@ -58,6 +59,8 @@ function setup(researcherId: string | null) {
     repository as unknown as AlertsRepository,
     email as unknown as EmailService,
     accounts as unknown as AccountsService,
+
+    new EventEmitter2(),
   );
   return { service, repository, email, saved };
 }

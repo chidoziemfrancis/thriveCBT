@@ -15,3 +15,12 @@ export class AlertRequestedEvent {
     readonly detail?: string,
   ) {}
 }
+
+export const ALERT_RAISED = 'alert.raised';
+
+export class AlertRaisedEvent {
+  constructor(
+    readonly researcherId: string,
+    readonly urgent: boolean,
+  ) {}
+}

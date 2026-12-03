@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 
 import {
+  ALERT_RAISED,
   ALERT_REQUESTED,
+  AlertRaisedEvent,
   AlertRequestedEvent,
 } from '../../../events/alert-requested.event.js';
 import {
@@ -13,7 +15,6 @@ import { EmailService } from '../../../integrations/email/email.service.js';
 import { AccountsService } from '../../users/accounts/services/accounts.service.js';
 import { AlertsRepository } from '../repositories/alerts.repository.js';
 
-// Emails never carry names, answers or what the alert is about; the details stay in the app.
 const URGENT_SUBJECT = 'Urgent: a student needs your attention';
 
 @Injectable()
@@ -22,6 +23,7 @@ export class AlertsService {
     private readonly repository: AlertsRepository,
     private readonly email: EmailService,
     private readonly accounts: AccountsService,
+    private readonly events: EventEmitter2,
   ) {}
 
   // Errors are not suppressed: if the alert can't be saved, the request that raised it fails.
@@ -32,6 +34,11 @@ export class AlertsService {
   ): Promise<void> {
     const researcherId = await this.repository.researcherFor(event.studentId);
     const { created } = await this.repository.raise(event, researcherId, now);
+    if (created && researcherId)
+      this.events.emit(
+        ALERT_RAISED,
+        new AlertRaisedEvent(researcherId, event.urgent),
+      );
     if (created && event.urgent) await this.notifyUrgent(researcherId);
   }
 
@@ -41,8 +48,13 @@ export class AlertsService {
       event.studentId,
       event.researcherId,
     );
-    if (waiting.some((alert) => alert.urgent))
-      await this.notifyUrgent(event.researcherId);
+    const urgent = waiting.some((alert) => alert.urgent);
+    if (waiting.length > 0)
+      this.events.emit(
+        ALERT_RAISED,
+        new AlertRaisedEvent(event.researcherId, urgent),
+      );
+    if (urgent) await this.notifyUrgent(event.researcherId);
   }
 
   // A failed email is logged by EmailService and never undoes the saved alert.

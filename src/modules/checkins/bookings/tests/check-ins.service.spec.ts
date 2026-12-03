@@ -1,3 +1,4 @@
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FieldCipher } from '../../../../shared/crypto/field-cipher.js';
 import type { ResearcherSettingsService } from '../../../researcher/settings/services/researcher-settings.service.js';
 import type { CheckInsRepository } from '../repositories/check-ins.repository.js';
@@ -127,6 +128,8 @@ function setup() {
     repository as unknown as CheckInsRepository,
     settings as unknown as ResearcherSettingsService,
     cipher,
+
+    new EventEmitter2(),
   );
   return { service, rows };
 }

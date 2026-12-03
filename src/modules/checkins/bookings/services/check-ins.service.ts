@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import {
+  CHECK_IN_CHANGED,
+  CheckInChangedEvent,
+} from '../../../../events/check-in.events.js';
 import { CallOutcome } from '../../../../generated/prisma/client.js';
 import { FieldCipher } from '../../../../shared/crypto/field-cipher.js';
 import { AppError } from '../../../../shared/errors/app-error.js';
@@ -59,6 +64,7 @@ export class CheckInsService {
     private readonly repository: CheckInsRepository,
     private readonly settings: ResearcherSettingsService,
     private readonly cipher: FieldCipher,
+    private readonly events: EventEmitter2,
   ) {}
 
   private async studyEnd(
@@ -140,6 +146,10 @@ export class CheckInsService {
         seriesId,
       })),
     );
+    this.events.emit(
+      CHECK_IN_CHANGED,
+      new CheckInChangedEvent(body.studentId, 'booked', rows.length),
+    );
     return { items: rows.map(toDto) };
   }
 
@@ -184,12 +194,17 @@ export class CheckInsService {
         id,
       );
     }
-    return toDto(
-      await this.repository.update(id, {
-        ...(startsAt ? { startsAt } : {}),
-        ...(body.note !== undefined ? { note: body.note || null } : {}),
-      }),
-    );
+    const moved = await this.repository.update(id, {
+      ...(startsAt ? { startsAt } : {}),
+      ...(body.note !== undefined ? { note: body.note || null } : {}),
+    });
+    if (startsAt && startsAt.getTime() !== row.startsAt.getTime()) {
+      this.events.emit(
+        CHECK_IN_CHANGED,
+        new CheckInChangedEvent(row.studentId, 'moved'),
+      );
+    }
+    return toDto(moved);
   }
 
   async cancel(
@@ -201,6 +216,10 @@ export class CheckInsService {
     if (row.startsAt.getTime() <= now.getTime())
       throw new AppError(CHECKIN_ERRORS.IN_PAST);
     await this.repository.cancel(id, now);
+    this.events.emit(
+      CHECK_IN_CHANGED,
+      new CheckInChangedEvent(row.studentId, 'cancelled'),
+    );
   }
 
   // Written up once the call has started; writing again replaces the note.

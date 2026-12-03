@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import {
+  STUDENT_WITHDRAWN,
+  StudentWithdrawnEvent,
+} from '../../../events/withdrawal.events.js';
 import { EmailService } from '../../../integrations/email/email.service.js';
 import { AppError } from '../../../shared/errors/app-error.js';
 import { WITHDRAWAL_ERRORS } from '../../../shared/errors/codes/withdrawal.errors.js';
@@ -21,6 +26,7 @@ export class WithdrawalService {
     private readonly repository: WithdrawalRepository,
     private readonly students: StudentsService,
     private readonly email: EmailService,
+    private readonly events: EventEmitter2,
   ) {}
 
   // Typed by hand, as in the app, so it can't happen by accident. Withdrawing again returns the
@@ -54,6 +60,10 @@ export class WithdrawalService {
   // The reason is never emailed; it stays in the study records. A failed email changes nothing.
   private async tellResearcher(studentId: string) {
     const researcher = await this.repository.researcherFor(studentId);
+    this.events.emit(
+      STUDENT_WITHDRAWN,
+      new StudentWithdrawnEvent(studentId, researcher?.id ?? null),
+    );
     if (!researcher) return;
     const profile = await this.students.getProfile(studentId).catch(() => null);
     const student = profile?.name ?? 'One of your students';
