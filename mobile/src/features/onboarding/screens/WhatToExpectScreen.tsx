@@ -8,6 +8,7 @@ import FeatureIcon from '@/components/icons/FeatureIcon';
 import type { FeatureIconName, FeatureIconTone } from '@/components/icons/FeatureIcon';
 import Screen from '@/components/ui/Screen';
 import StepHeader from '@/components/ui/StepHeader';
+import WelcomeVideoCard from '@/features/home/components/WelcomeVideoCard';
 import { haptics } from '@/lib/haptics';
 import { colors, fonts, radius, type } from '@/theme';
 
@@ -60,6 +61,8 @@ export default function WhatToExpectScreen() {
           <Text style={type.title}>Here’s your journey</Text>
           <Text style={type.body}>About 35–50 minutes a week. Go at your own pace.</Text>
         </View>
+
+        <WelcomeVideoCard />
 
         <View>
           {JOURNEY.map(({ title, detail, icon, tone }, index) => {

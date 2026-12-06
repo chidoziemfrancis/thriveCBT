@@ -12,6 +12,8 @@ import DailyMood from '@/features/home/components/DailyMood';
 import EmergencyContactCard from '@/features/home/components/EmergencyContactCard';
 import HomeHero from '@/features/home/components/HomeHero';
 import WeekTiles from '@/features/home/components/WeekTiles';
+import WelcomeVideoCard from '@/features/home/components/WelcomeVideoCard';
+import { useWelcomeVideoWatched } from '@/features/home/store/welcomeVideoStore';
 import HomeworkCard from '@/features/homework/components/HomeworkCard';
 import { currentStudyWeek } from '@/features/home/currentWeek';
 import { JOURNAL_PROMPTS, promptIndexForDay } from '@/features/journal/constants/journalPrompts';
@@ -42,6 +44,7 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => setBasics(readBasics()), []));
   const [mood, setMood] = useState(() => todaysMood());
   const progress = useSessionProgress();
+  const welcomeWatched = useWelcomeVideoWatched();
 
   const session = SESSIONS[week - 1];
   const content = sessionContent(session.id);
@@ -100,6 +103,12 @@ export default function HomeScreen() {
             prompt={JOURNAL_PROMPTS[promptIndexForDay()]}
           />
         </Animated.View>
+
+        {week === 1 && !welcomeWatched && (
+          <Animated.View entering={stagger(3)}>
+            <WelcomeVideoCard />
+          </Animated.View>
+        )}
 
         <Animated.View entering={stagger(3)}>
           <HomeworkCard sessionId={session.id} />
