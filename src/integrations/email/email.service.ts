@@ -5,7 +5,12 @@ import { ConfigService } from '../../config/config.service.js';
 import { AppError } from '../../shared/errors/app-error.js';
 import { EMAIL_ERRORS } from '../../shared/errors/codes/email.errors.js';
 
-export type EmailMessage = { to: string; subject: string; text: string };
+export type EmailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+};
 
 const SEND_TIMEOUT_MS = 10_000;
 
@@ -44,6 +49,7 @@ export class EmailService {
       from: this.config.get('EMAIL_FROM'),
       subject: message.subject,
       text: message.text,
+      html: message.html,
     };
   }
 

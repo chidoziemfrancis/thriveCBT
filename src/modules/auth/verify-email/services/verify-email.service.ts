@@ -5,6 +5,7 @@ import {
   type User,
 } from '../../../../generated/prisma/client.js';
 import { EmailService } from '../../../../integrations/email/email.service.js';
+import { codeEmail } from '../../../../integrations/email/templates/code-email.js';
 import {
   type UserDto,
   toUserDto,
@@ -28,8 +29,15 @@ export class VerifyEmailService {
     const code = await this.codes.issue(user.id, EmailCodePurpose.VERIFY_EMAIL);
     await this.email.send({
       to: user.email,
-      subject: 'Your ThriveCBT code',
-      text: `Your code is ${code}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn’t sign up for ThriveCBT, you can ignore this email.`,
+      ...codeEmail({
+        subject: 'Your ThriveCBT code',
+        heading: 'Confirm your email',
+        intro: 'Enter this code in the ThriveCBT app to finish signing up.',
+        code,
+        minutes: CODE_MINUTES,
+        ignoreNote:
+          'If you didn’t sign up for ThriveCBT, you can ignore this email.',
+      }),
     });
   }
 

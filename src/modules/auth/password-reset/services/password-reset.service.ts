@@ -5,6 +5,7 @@ import {
   UserStatus,
 } from '../../../../generated/prisma/client.js';
 import { EmailService } from '../../../../integrations/email/email.service.js';
+import { codeEmail } from '../../../../integrations/email/templates/code-email.js';
 import { hashPassword } from '../../../../shared/crypto/password.js';
 import { AppError } from '../../../../shared/errors/app-error.js';
 import { AUTH_ERRORS } from '../../../../shared/errors/codes/auth.errors.js';
@@ -37,8 +38,16 @@ export class PasswordResetService {
     await this.email
       .send({
         to: user.email,
-        subject: 'Reset your ThriveCBT password',
-        text: `Your reset code is ${code}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn’t ask to reset your password, you can ignore this email.`,
+        ...codeEmail({
+          subject: 'Reset your ThriveCBT password',
+          heading: 'Reset your password',
+          intro:
+            'Enter this code in the ThriveCBT app to choose a new password.',
+          code,
+          minutes: CODE_MINUTES,
+          ignoreNote:
+            'If you didn’t ask to reset your password, you can ignore this email. Your password stays the same.',
+        }),
       })
       .catch(() => undefined);
   }
