@@ -32,7 +32,8 @@
         "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.WAKE_LOCK"
       ],
-      "package": "com.thrivecbt.app"
+      "package": "com.thrivecbt.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",

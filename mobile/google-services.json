@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "201712285670",
+    "project_id": "thrivecbt-7b86e",
+    "storage_bucket": "thrivecbt-7b86e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:201712285670:android:4d72ad90aa23df0af74827",
+        "android_client_info": {
+          "package_name": "com.thrivecbt.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBSuo617MGBguO_rpYN089Ala7PZKs0KYI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
