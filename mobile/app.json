@@ -65,7 +65,8 @@
           "color": "#12806F"
         }
       ],
-      "expo-video"
+      "expo-video",
+      "./plugins/withWebrtcProguard"
     ],
     "experiments": {
       "typedRoutes": true,
