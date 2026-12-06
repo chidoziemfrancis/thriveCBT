@@ -19,41 +19,57 @@ export class EmailService {
   }
 
   async send(message: EmailMessage): Promise<void> {
-    if (this.config.get('EMAIL_TRANSPORT') === 'unosend')
-      return this.sendWithUnosend(message);
+    const transport = this.config.get('EMAIL_TRANSPORT');
+    if (transport === 'unosend')
+      return this.post('Unosend', this.config.get('UNOSEND_API_URL'), {
+        key: this.config.get('UNOSEND_API_KEY'),
+        body: {
+          ...this.envelope(message),
+          to: [message.to],
+          tracking: { open: false, click: false },
+        },
+      });
+    if (transport === 'sendbyte')
+      return this.post('Sendbyte', this.config.get('SENDBYTE_API_URL'), {
+        key: this.config.get('SENDBYTE_API_KEY'),
+        body: { ...this.envelope(message), to: [message.to] },
+      });
     this.logger.info(
       `Email (not sent, local only) to ${message.to}: ${message.subject}\n${message.text}`,
     );
   }
 
-  private async sendWithUnosend(message: EmailMessage): Promise<void> {
+  private envelope(message: EmailMessage) {
+    return {
+      from: this.config.get('EMAIL_FROM'),
+      subject: message.subject,
+      text: message.text,
+    };
+  }
+
+  private async post(
+    provider: string,
+    baseUrl: string,
+    { key, body }: { key: string | undefined; body: object },
+  ): Promise<void> {
     let status: number | undefined;
     try {
-      const response = await fetch(
-        `${this.config.get('UNOSEND_API_URL')}/emails`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.config.get('UNOSEND_API_KEY')}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: this.config.get('EMAIL_FROM'),
-            to: [message.to],
-            subject: message.subject,
-            text: message.text,
-            tracking: { open: false, click: false },
-          }),
-          signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      const response = await fetch(`${baseUrl}/emails`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
         },
-      );
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+      });
       status = response.status;
       if (response.ok) return;
     } catch (cause) {
-      this.logger.error({ err: cause }, 'Unosend could not be reached');
+      this.logger.error({ err: cause }, `${provider} could not be reached`);
       throw new AppError(EMAIL_ERRORS.SEND_FAILED, { cause });
     }
-    this.logger.error({ status }, 'Unosend refused the email');
+    this.logger.error({ status }, `${provider} refused the email`);
     throw new AppError(EMAIL_ERRORS.SEND_FAILED);
   }
 }

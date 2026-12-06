@@ -104,11 +104,12 @@ export type BreatheStep = StepBase & {
   cycles: number;
 };
 
-/** A video slot. Until the video is made, its story plays as illustrated slides. */
+/** A video slot. Without a video, or when it can't load, its story plays as illustrated slides. */
 export type VideoStep = StepBase & {
   kind: 'video';
   title: string;
   body: string;
+  video?: { uri: string; length: string };
   slides?: { scene: StoryScene; text: string }[];
 };
 

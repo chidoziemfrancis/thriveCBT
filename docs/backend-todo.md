@@ -128,11 +128,11 @@ Every app feature that needs the server, split by who uses it. The phase in brac
 
 ### B2.3 Email codes
 
-- [x] `integrations/email/`: Unosend, or printed to the log locally; production refuses the log
+- [x] `integrations/email/`: Sendbyte or Unosend, or printed to the log locally; production refuses the log
 - [x] EmailCode model: 6-digit codes, hashed, 15 minutes, 5 tries; a new code retires the old one
 - [x] Verify email after sign-up (code sent on sign-up), and resend
 - [x] Password reset: request and confirm with a code; logs out every device
-- [ ] Unosend: add the API key and verify the sending domain, then send one real test email
+- [ ] Sendbyte: add the API key and verify the sending domain, then send one real test email
 - [ ] Decide whether unverified students can use the app before confirming their email (B3)
 
 ### B2.4 Researcher invites
@@ -376,7 +376,7 @@ Needs: Dr Akande's answer on where study data must be stored.
 - [ ] Staging and production, managed PostgreSQL, daily backups, secrets in the host's store, uptime alerts
 - [ ] Trust the hosting proxy (`app.set('trust proxy', …)`) so rate limits count each device, not the proxy
 - [ ] Deploys from CI, with migrations run on each deploy
-- [ ] Real email and push: Unosend domain verified, `PUSH_TRANSPORT=expo`, Firebase and Expo's iOS push key
+- [ ] Real email and push: Sendbyte domain verified, `PUSH_TRANSPORT=expo`, Firebase and Expo's iOS push key
 - [ ] App: production builds pointed at the hosted server
 
 ### B7.5 Go-live · `feat/go-live`

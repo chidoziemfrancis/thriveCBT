@@ -1,0 +1,12 @@
+node_modules
+dist
+mobile
+pwa
+docs
+postman
+coverage
+.git
+.env
+.env.*
+!.env.example
+*.tsbuildinfo

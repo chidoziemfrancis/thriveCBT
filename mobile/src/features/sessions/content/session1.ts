@@ -1,3 +1,5 @@
+import { VIDEOS } from '@/config/media';
+
 import type { SessionContent } from './types';
 
 // Session 1, "Understanding Depression and Emotional Well-Being", from the study's CBT
@@ -120,7 +122,8 @@ export const SESSION_1: SessionContent = {
           id: 'video',
           kind: 'video',
           title: 'What happens in depression?',
-          body: 'A short animation about what happens in your mind and body during depression.',
+          body: 'A short story about what happens in your mind and body during depression.',
+          video: { uri: VIDEOS.session1, length: '2 min' },
           slides: [
             { scene: 'energy', text: 'Depression drains your energy…' },
             { scene: 'sleep', text: '…upsets your sleep…' },
