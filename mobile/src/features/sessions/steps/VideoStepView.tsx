@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import VideoPlayer from '@/components/media/VideoPlayer';
 import type { VideoStep } from '@/features/sessions/content/types';
 import { colors, fonts, radius } from '@/theme';
 
@@ -7,7 +9,29 @@ import StoryView from './StoryView';
 import { stepText } from './stepText';
 
 export default function VideoStepView({ step }: { step: VideoStep }) {
-  if (step.slides) return <StoryView title={step.title} slides={step.slides} />;
+  const [asSlides, setAsSlides] = useState(false);
+  const slides = step.slides;
+
+  if (step.video && !asSlides) {
+    return (
+      <View style={styles.wrap}>
+        <VideoPlayer
+          uri={step.video.uri}
+          title={step.title}
+          length={step.video.length}
+          fallback={
+            slides ? { label: 'See it as pictures', onPress: () => setAsSlides(true) } : undefined
+          }
+        />
+        <View style={stepText.block}>
+          <Text style={stepText.title}>{step.title}</Text>
+          <Text style={stepText.body}>{step.body}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (slides) return <StoryView title={step.title} slides={slides} />;
   return (
     <View style={styles.wrap}>
       <View style={styles.player} accessibilityLabel={`${step.title}, video coming soon`}>
@@ -23,7 +47,6 @@ export default function VideoStepView({ step }: { step: VideoStep }) {
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   wrap: { gap: 24, paddingTop: 16 },
   player: {
