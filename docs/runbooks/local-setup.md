@@ -51,15 +51,15 @@ pg_ctl -D /opt/homebrew/var/postgresql@14 -l /opt/homebrew/var/postgresql@14/ser
 
 Locally, `EMAIL_TRANSPORT=log` prints every email, including verification and reset codes, to the server log instead of sending it.
 
-To send real emails through Unosend, set:
+To send real emails through Sendbyte, set:
 
 ```
-EMAIL_TRANSPORT=unosend
-UNOSEND_API_KEY=un_...          # from the Unosend dashboard; never commit it
+EMAIL_TRANSPORT=sendbyte
+SENDBYTE_API_KEY=sk_live_...    # a send_only key from the Sendbyte dashboard; never commit it
 EMAIL_FROM=ThriveCBT <no-reply@your-verified-domain>
 ```
 
-The sender address must be on a domain verified in Unosend.
+The sender address must be on a domain verified in Sendbyte. Unosend still works with `EMAIL_TRANSPORT=unosend` and `UNOSEND_API_KEY`.
 
 ## Study lead and researchers
 

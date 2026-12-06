@@ -28,10 +28,12 @@ export const envSchema = z
         (value) => Buffer.from(value, 'base64').length === KEY_BYTES,
         `must be ${KEY_BYTES} bytes, base64 encoded`,
       ),
-    EMAIL_TRANSPORT: z.enum(['log', 'unosend']).default('log'),
+    EMAIL_TRANSPORT: z.enum(['log', 'unosend', 'sendbyte']).default('log'),
     EMAIL_FROM: z.string().default('ThriveCBT <no-reply@thrivecbt.app>'),
     UNOSEND_API_KEY: z.string().optional(),
     UNOSEND_API_URL: z.url().default('https://api.unosend.co/v1'),
+    SENDBYTE_API_KEY: z.string().optional(),
+    SENDBYTE_API_URL: z.url().default('https://api.sendbyte.africa/v1'),
     APP_LINK_BASE: z.string().default('thrivecbt://'),
     PUSH_TRANSPORT: z.enum(['log', 'expo']).default('log'),
     EXPO_PUSH_URL: z.url().default('https://exp.host/--/api/v2/push/send'),
@@ -49,6 +51,14 @@ export const envSchema = z
     {
       path: ['UNOSEND_API_KEY'],
       message: 'is required when EMAIL_TRANSPORT is "unosend"',
+    },
+  )
+  .refine(
+    (env) =>
+      env.EMAIL_TRANSPORT !== 'sendbyte' || Boolean(env.SENDBYTE_API_KEY),
+    {
+      path: ['SENDBYTE_API_KEY'],
+      message: 'is required when EMAIL_TRANSPORT is "sendbyte"',
     },
   )
   .refine(

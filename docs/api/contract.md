@@ -50,7 +50,7 @@ Push tokens: the app sends its Expo token each time it opens (`platform` is `ios
 - Sign-up emails a verification code. If the email can't be sent, sign-up still succeeds and the student can ask for a new code.
 - A password reset logs out every device and also confirms the email.
 - Researchers can't sign up. The study lead invites them by email; the email links to `thrivecbt://researcher/accept-invite?token=…`, valid for 7 days. A new invite to the same email retires the old one. Accepting creates a researcher account with a confirmed email and an invite code for students (for example `GRACE1`), then logs them in. The first lead account is made with `npm run lead:create -- <email>`.
-- Emails are sent through Unosend. Resend returns `503 EMAIL_SEND_FAILED` if Unosend can't take the email; a reset request always returns `204`.
+- Emails are sent through Sendbyte (Unosend also supported). Resend returns `503 EMAIL_SEND_FAILED` if the provider can't take the email; a reset request always returns `204`.
 - The app PIN never leaves the phone.
 
 Errors: `AUTH_EMAIL_TAKEN` (409), `AUTH_INVALID_CREDENTIALS` (401), `AUTH_TOKEN_INVALID` (401), `AUTH_TOKEN_EXPIRED` (401), `AUTH_TOKEN_REUSED` (401), `AUTH_ACCOUNT_SUSPENDED` (403), `AUTH_ACCOUNT_WITHDRAWN` (403, login and refresh after withdrawing), `AUTH_CODE_INVALID` (400), `AUTH_CODE_EXPIRED` (400), `AUTH_CODE_TOO_MANY_TRIES` (429), `AUTH_INVITE_INVALID` (400), `AUTH_INVITE_EXPIRED` (400), `AUTH_INVITE_EMAIL_TAKEN` (409), `EMAIL_SEND_FAILED` (503).
@@ -296,7 +296,7 @@ Quick replies are saved on the researcher's phone; the server doesn't need them.
 
 ## 4b. Emails and notifications
 
-**Email** is sent through Unosend. **Push** is sent through Expo (built in B6.4); timed reminders go once each, at the student's own time, and a new message isn't pushed while the app is open. Message pushes come at most once per conversation every 5 minutes and carry the unread count for the app icon. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
+**Email** is sent through Sendbyte (Unosend also supported). **Push** is sent through Expo (built in B6.4); timed reminders go once each, at the student's own time, and a new message isn't pushed while the app is open. Message pushes come at most once per conversation every 5 minutes and carry the unread count for the app icon. Emails and pushes never contain names, answers, scores or message text: generic words, then "open the app". Reminder settings are respected, except urgent safety alerts, which always send. A failed email never undoes the action that sent it.
 
 | Who        | When                                                               | Email                                   | Push | Status                                   |
 | ---------- | ------------------------------------------------------------------ | --------------------------------------- | ---- | ---------------------------------------- |
