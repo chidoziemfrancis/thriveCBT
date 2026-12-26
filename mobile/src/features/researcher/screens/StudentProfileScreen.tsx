@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChevronRightIcon } from '@/components/icons';
 import { Glyph } from '@/components/icons/FeatureIcon';
@@ -114,11 +114,6 @@ function changeColor(start: number, end: number) {
       : colors.ink;
 }
 
-// Video calls are built later; until then the Call button says so honestly.
-function comingSoon(what: string) {
-  Alert.alert('Coming soon', `${what} for researchers is on the way.`);
-}
-
 export default function StudentProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { students, calls, now, alerts, isLoading, error, refetch } = useResearcher();
@@ -161,7 +156,18 @@ export default function StudentProfileScreen() {
             router.push({ pathname: '/researcher/chat/[id]', params: { id: student.id } })
           }
         />
-        <Action icon="video" label="Call" onPress={() => comingSoon('Video calling')} />
+        <Action
+          icon="video"
+          label="Call"
+          onPress={() => {
+            haptics.tick();
+            if (next) {
+              router.push({ pathname: '/researcher/call/[callId]', params: { callId: next.id } });
+            } else {
+              router.push({ pathname: '/researcher/schedule', params: { studentId: student.id } });
+            }
+          }}
+        />
         <Action
           icon="calendar"
           label="Schedule"
